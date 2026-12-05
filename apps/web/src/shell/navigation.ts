@@ -1,3 +1,4 @@
+import type { Permission } from '@hrms/domain';
 import type { Route } from 'next';
 import {
   Bell,
@@ -25,45 +26,6 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { routes } from '@/lib/routes';
 
-/**
- * Permission names from docs/security/07-authorization-and-tenancy.md §1.
- *
- * TODO(post-merge): replace with `import type { Permission } from '@hrms/domain'`
- * once the domain package lands (B05), and delete this local union.
- */
-export type NavPermission =
-  | 'employee:read:self'
-  | 'employee:update:self'
-  | 'employee:read:team'
-  | 'employee:read:any'
-  | 'employee:create'
-  | 'employee:update'
-  | 'employee:deactivate'
-  | 'employee:assign-manager'
-  | 'user:assign-roles'
-  | 'department:manage'
-  | 'designation:manage'
-  | 'department:read'
-  | 'designation:read'
-  | 'attendance:self'
-  | 'attendance:read:team'
-  | 'attendance:correction:review'
-  | 'attendance:read:any'
-  | 'leave:apply'
-  | 'leave:read:self'
-  | 'leave:cancel:self'
-  | 'leave:approve'
-  | 'leave:read:team'
-  | 'leave:policy:manage'
-  | 'leave:balance:adjust'
-  | 'leave:read:any'
-  | 'holiday:manage'
-  | 'settings:manage'
-  | 'schedule:manage'
-  | 'report:read:team'
-  | 'report:read:any'
-  | 'audit:read';
-
 export const NAV_GROUPS = ['Overview', 'People', 'Time', 'Leave', 'Insights', 'Admin'] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
@@ -76,10 +38,10 @@ export interface NavItem {
   group: NavGroup;
   /**
    * Permission needed to see the item; `null` means every signed-in user.
-   * Items are filtered by the session's permissions in B09/B10. Hiding is UX only:
+   * The shell filters items by the session's permissions. Hiding is UX only:
    * the service layer enforces the same permission.
    */
-  requiredPermission: NavPermission | null;
+  requiredPermission: Permission | null;
 }
 
 /**
@@ -279,7 +241,7 @@ export interface NavSection {
 
 /**
  * Group items in `NAV_GROUPS` order, dropping empty groups. `canSee` is the permission
- * filter; until the session lands (B09) every item is visible.
+ * filter (the shell passes the session's permissions; default: every item).
  */
 export function groupNavigation(
   items: readonly NavItem[],
@@ -289,4 +251,58 @@ export function groupNavigation(
     group,
     items: items.filter((item) => item.group === group && canSee(item)),
   })).filter((section) => section.items.length > 0);
+}
+
+/** A route prefix (`*` matches one segment) and the permission needed to open it. */
+export interface RoutePermission {
+  pattern: string;
+  permission: Permission;
+}
+
+/**
+ * Pages that are not in the sidebar but need more than their section's permission.
+ * Every nav item with a `requiredPermission` also guards its own URL and sub-paths.
+ */
+const EXTRA_ROUTE_PERMISSIONS: readonly RoutePermission[] = [
+  { pattern: routes.employees.new, permission: 'employee:create' },
+  { pattern: '/employees/*/edit', permission: 'employee:update' },
+];
+
+/** Route → permission rules used by the `PermissionGuard` (the navigation, plus extras). */
+export const routePermissions: readonly RoutePermission[] = [
+  ...navigation.flatMap((item) =>
+    item.requiredPermission === null
+      ? []
+      : [{ pattern: item.href, permission: item.requiredPermission }],
+  ),
+  ...EXTRA_ROUTE_PERMISSIONS,
+];
+
+const segmentsOf = (path: string): string[] => path.split('/').filter(Boolean);
+
+/** Does the pattern match the path or one of its parents (`/employees` matches `/employees/x`)? */
+function matchesPrefix(pattern: readonly string[], path: readonly string[]): boolean {
+  return (
+    pattern.length <= path.length &&
+    pattern.every((segment, i) => segment === '*' || segment === path[i])
+  );
+}
+
+/**
+ * The permission a workspace path needs: the most specific matching rule (most segments),
+ * or `null` when the page is open to every signed-in user.
+ */
+export function requiredPermissionForPath(
+  pathname: string,
+  rules: readonly RoutePermission[] = routePermissions,
+): Permission | null {
+  const path = segmentsOf(pathname);
+  let best: { length: number; permission: Permission } | null = null;
+  for (const rule of rules) {
+    const pattern = segmentsOf(rule.pattern);
+    if (matchesPrefix(pattern, path) && (best === null || pattern.length > best.length)) {
+      best = { length: pattern.length, permission: rule.permission };
+    }
+  }
+  return best?.permission ?? null;
 }

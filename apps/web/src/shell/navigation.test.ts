@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_GROUPS, groupNavigation, navigation } from './navigation';
+import { NAV_GROUPS, groupNavigation, navigation, requiredPermissionForPath } from './navigation';
 
 describe('navigation', () => {
   it('has unique ids and hrefs', () => {
@@ -24,5 +24,25 @@ describe('navigation', () => {
   it('drops items the filter rejects and empty groups', () => {
     const sections = groupNavigation(navigation, (item) => item.requiredPermission === null);
     expect(sections.map((section) => section.group)).toEqual(['Overview', 'Time']);
+  });
+});
+
+describe('requiredPermissionForPath', () => {
+  it.each([
+    ['/dashboard', null],
+    ['/notifications', null],
+    ['/forbidden', null],
+    ['/audit-logs', 'audit:read'],
+    ['/employees', 'employee:read:team'],
+    ['/employees/emp-1', 'employee:read:team'],
+    ['/employees/new', 'employee:create'],
+    ['/employees/emp-1/edit', 'employee:update'],
+    ['/attendance', 'attendance:self'],
+    ['/attendance/organization', 'attendance:read:any'],
+    ['/reports/leave-balances', 'report:read:team'],
+    ['/settings/company', 'settings:manage'],
+    ['/settings/unknown', null],
+  ])('%s → %s', (path, permission) => {
+    expect(requiredPermissionForPath(path)).toBe(permission);
   });
 });

@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/shell/AppShell';
+import { AuthGuard } from '@/shell/AuthGuard';
+import { PermissionGuard } from '@/shell/PermissionGuard';
 
-/** Signed-in area: every page renders inside the AppShell. */
+/**
+ * Signed-in area: anonymous users go to `/login?next=…` (AuthGuard); every page renders
+ * inside the AppShell, and pages the user may not open show the 403 screen (PermissionGuard,
+ * rules from `shell/navigation.ts`).
+ */
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
-    // TODO(B10): wrap in <AuthGuard> (from '@/shell/AuthGuard'): anonymous users go to /login?next=…
-    <AppShell>{children}</AppShell>
+    <AuthGuard>
+      <AppShell>
+        <PermissionGuard>{children}</PermissionGuard>
+      </AppShell>
+    </AuthGuard>
   );
 }

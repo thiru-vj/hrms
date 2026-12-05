@@ -1,6 +1,6 @@
 import { StatusBadge } from '@hrms/ui-web';
 import { FlaskConical, PlugZap } from 'lucide-react';
-import type { DataMode } from '@/config/env';
+import type { DataMode } from '@hrms/app-core';
 
 const MODE_BADGES = {
   demo: { tone: 'warning', label: 'Demo', icon: FlaskConical, title: 'Demo mode: sample data' },
@@ -13,7 +13,7 @@ const MODE_BADGES = {
 } as const;
 
 export interface ModeBadgeProps {
-  /** Active data mode. TODO(B09): the shell passes the session's mode. */
+  /** Active data mode (the shell passes the session's mode). */
   mode: DataMode;
   className?: string;
 }

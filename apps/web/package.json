@@ -16,7 +16,12 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@hrms/adapter-mock": "workspace:*",
+    "@hrms/app-core": "workspace:*",
+    "@hrms/data-access": "workspace:*",
+    "@hrms/domain": "workspace:*",
     "@hrms/ui-web": "workspace:*",
+    "@hrms/validation": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
     "lucide-react": "catalog:",
