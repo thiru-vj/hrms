@@ -16,9 +16,12 @@
   },
   "dependencies": {
     "@hookform/resolvers": "catalog:",
+    "@hrms/data-access": "workspace:*",
+    "@hrms/shared-utils": "workspace:*",
     "@hrms/ui-web": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "catalog:",
+    "@tanstack/react-table": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",

@@ -22,11 +22,26 @@ describe('DesignSystemGallery', () => {
     for (const { title } of [
       { title: 'Tokens' },
       ...GALLERY_CATEGORIES,
+      { title: 'Page primitives' },
       { title: 'Export index' },
     ]) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
     }
     expect(screen.getByText('--primary-soft')).toBeInTheDocument();
+  });
+
+  it('demos the DataTable against the in-file fake service', async () => {
+    const user = userEvent.setup();
+    renderGallery();
+
+    const table = screen.getByRole('table', { name: 'Sample employees' });
+    expect(
+      await within(table).findAllByRole('button', { name: /^Actions for / }, { timeout: 3000 }),
+    ).toHaveLength(10);
+    expect(screen.getByText('1–10 of 137')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Go to next page' }));
+    expect(await screen.findByText('11–20 of 137', {}, { timeout: 3000 })).toBeInTheDocument();
   });
 
   it('validates the demo form with Zod', async () => {

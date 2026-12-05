@@ -7,11 +7,13 @@ import { DataDisplaySection } from './DataDisplaySection';
 import { FormSection } from './FormSection';
 import { LayoutSection } from './LayoutSection';
 import { OverlaysSection } from './OverlaysSection';
+import { PagePrimitivesSection } from './PagePrimitivesSection';
 import { TokensSection } from './TokensSection';
 
 const TABLE_OF_CONTENTS = [
   { id: 'tokens', title: 'Tokens' },
   ...GALLERY_CATEGORIES.map(({ id, title }) => ({ id, title })),
+  { id: 'page-primitives', title: 'Page primitives' },
   { id: 'exports', title: 'Export index' },
 ];
 
@@ -55,7 +57,7 @@ function ExportIndex() {
   );
 }
 
-/** Development-only showcase of the tokens and every @hrms/ui-web component. */
+/** Development-only showcase of the tokens, every @hrms/ui-web component and the shared page primitives. */
 export function DesignSystemGallery() {
   return (
     <div className="space-y-10">
@@ -84,6 +86,8 @@ export function DesignSystemGallery() {
       <OverlaysSection />
       <Separator />
       <LayoutSection />
+      <Separator />
+      <PagePrimitivesSection />
       <Separator />
       <ExportIndex />
     </div>
