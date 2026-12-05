@@ -2,7 +2,7 @@
 
 A modular, multi-tenant Human Resource Management System. It has a Next.js web app and works with any backend that implements one OpenAPI contract (Java, Node or Python). It is designed to add a mobile app and MCP/AI integrations later without architectural rewrites.
 
-> **Status:** B01 (monorepo bootstrap) is done. Implementation is **frontend-first** and runs in **Demo mode** (in-browser mock backend) until a live backend exists. Progress is tracked in **[docs/implementation](docs/implementation/README.md)**.
+> **Status:** B01 (monorepo setup) is done. Implementation is **frontend-first** and runs in **Demo mode** (in-browser mock backend) until a live backend exists. Progress is tracked in **[docs/implementation](docs/implementation/README.md)**.
 
 ## Getting started
 

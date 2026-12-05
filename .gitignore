@@ -44,3 +44,6 @@ backends/**/__pycache__/
 
 # Mobile (future)
 .expo/
+
+# Claude Code agent worktrees (local only)
+.claude/worktrees/

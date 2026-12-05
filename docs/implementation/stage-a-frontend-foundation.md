@@ -4,7 +4,7 @@ At the end of Stage A you can open the web app, choose **Demo** on the login pag
 
 ---
 
-## B01 — Monorepo bootstrap · M
+## B01 — Monorepo setup · M
 
 **Goal:** an empty but working workspace with shared tooling.
 **Depends on:** nothing.

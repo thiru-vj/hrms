@@ -2,7 +2,7 @@
  * Conventional commits, e.g.
  *   feat(leave): add half-day preview
  *   fix(adapter-mock): release reservation on cancel
- *   chore(repo): bootstrap monorepo (B01)
+ *   chore(repo): set up monorepo (B01)
  * @type {import('@commitlint/types').UserConfig}
  */
 export default {

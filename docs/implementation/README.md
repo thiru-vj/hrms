@@ -51,7 +51,7 @@ Size guide: **S** ≈ half a day, **M** ≈ one day, **L** ≈ two to three days
 
 | Batch | Name                                                | Size | Status             |
 | ----- | --------------------------------------------------- | ---- | ------------------ |
-| B01   | Monorepo bootstrap                                  | M    | ◐ (commit pending) |
+| B01   | Monorepo setup                                      | M    | ◐ (commit pending) |
 | B02   | Design tokens + theming                             | M    | ☐                  |
 | B03   | UI component library (ui-web)                       | L    | ☐                  |
 | B04   | Web app skeleton + app shell                        | M    | ☐                  |

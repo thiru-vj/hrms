@@ -44,7 +44,7 @@ web app in Live mode    →  same journeys as Demo mode work end-to-end
 - [ ] Migrations for organizations, user_accounts, user_roles, refresh_tokens and password_reset_tokens.
 - [ ] Tenant context from the token, ORM-level tenant filter and Postgres RLS (doc 07 §4).
 - [ ] Login, refresh rotation with reuse detection, logout, CSRF, sessions, forgot/reset/change password, lockout, rate limits and JWKS (doc 06).
-- [ ] Bootstrap command that creates the first organization and admin. There is no public signup.
+- [ ] Setup command that creates the first organization and admin. There is no public signup.
 - [ ] Tests: every auth flow, token reuse, lockout, cross-tenant token tampering.
 
 ## B33 — Authorization + users/roles · M
