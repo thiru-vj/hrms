@@ -356,7 +356,7 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 - [x] `query/`: `createQueryClient()`, with retry rules (never retry 4xx) and global `AppError` handling (`unauthenticated` → logout). Add a key factory that prefixes keys with the mode.
 - [x] `permissions/`: `usePermission(perm)` and `<Can permission>`.
 - [x] Mode switch action: logout, then `queryClient.clear()`, rebuild the services, and set the mode.
-- [ ] ~~Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.~~ **Moved to B10** (the first task there), because it touches `apps/web`, which the shell agent was editing in parallel.
+- [x] ~~Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.~~ **Moved to B10** (the first task there), because it touches `apps/web`, which the shell agent was editing in parallel. Done in B10.
 
 **Done when**
 
@@ -383,23 +383,36 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] **(Moved from B09) Wire the web app to app-core.**
+- [x] **(Moved from B09) Wire the web app to app-core.**
   - `apps/web/src/lib/services.ts` is the composition root and the only file allowed to import adapters. It maps `demo` to a dynamic `import('@hrms/adapter-mock')` (`mockAdapterLoader`, latency from env) and `live` to a "not configured" error until Stage C.
   - `apps/web/src/lib/storage.ts` is a localStorage `StorageDriver`.
   - `providers/ServicesBridge.tsx`: `<QueryClientProvider client={createQueryClient()}><ServicesProvider createServicesForMode storage initialMode availableModes><ServicesGate>…`. Replace the local QueryProvider/query client and resolve the `TODO(B09)` markers (`RootProviders`, `AppShell` `canSee` + mode, `ModeBadge`, `DemoModeBanner`, the `DataMode` type in `env.ts`, the `Permission` type in `navigation.ts`).
   - Read `?demoFault=` with `parseDemoFault` and call `getMockAdapterHandle(services)?.setFault(...)`.
   - See `packages/app-core/README.md`.
-- [ ] `LoginScreen` has a segmented **ModeSelector**: `Demo | Live`. Only the modes allowed by `NEXT_PUBLIC_DATA_MODES` are shown, and the default comes from config or the last choice.
-- [ ] **Demo**: `DemoPersonaPicker` shows three cards (role, name, what you can try). Clicking a card logs in. Include a small "Data stays in your browser" note.
-- [ ] **Live**: `LiveLoginForm` (workspace, email, password) with Zod validation. Until Stage C it shows "Live backend not configured" when no API URL is set.
-- [ ] `AuthGuard` redirects anonymous users to `/login?next=…`. `PermissionGuard` sends users to `/403`.
-- [ ] Filter the sidebar by permissions.
-- [ ] Add the demo banner and the mode badge in the topbar.
-- [ ] User menu: profile, theme, "Switch mode", "Reset demo data" (demo only), and logout.
+- [x] `LoginScreen` has a segmented **ModeSelector**: `Demo | Live`. Only the modes allowed by `NEXT_PUBLIC_DATA_MODES` are shown, and the default comes from config or the last choice.
+- [x] **Demo**: `DemoPersonaPicker` shows three cards (role, name, what you can try). Clicking a card logs in. Include a small "Data stays in your browser" note.
+- [x] **Live**: `LiveLoginForm` (workspace, email, password) with Zod validation. Until Stage C it shows "Live backend not configured" when no API URL is set.
+- [x] `AuthGuard` redirects anonymous users to `/login?next=…`. `PermissionGuard` sends users to `/403`.
+- [x] Filter the sidebar by permissions.
+- [x] Add the demo banner and the mode badge in the topbar.
+- [x] User menu: profile, theme, "Switch mode", "Reset demo data" (demo only), and logout.
 
 **Done when**
 
-- [ ] Each persona sees a different sidebar.
-- [ ] Opening an admin URL as Staff shows a 403.
-- [ ] A reload keeps the demo session.
-- [ ] Switching mode returns to the login page with the cache cleared.
+- [x] Each persona sees a different sidebar.
+- [x] Opening an admin URL as Staff shows a 403.
+- [x] A reload keeps the demo session.
+- [x] Switching mode returns to the login page with the cache cleared.
+
+**Notes (deviations)**
+
+- **Wiring:** `ServicesBridge` = `QueryClientProvider(createQueryClient())` → `ServicesProvider` (`initialMode = NEXT_PUBLIC_DEFAULT_MODE`, `availableModes = NEXT_PUBLIC_DATA_MODES`; app-core prefers the persisted `hrms.mode`) → `ServicesGate`. Every page first shows a spinner screen while the adapter chunk loads (the app is client-rendered behind the gate).
+- **Failed service build:** public pages still render, and the login / forgot / reset pages explain it inline ("Live backend not configured yet — try Demo mode", or "Server unavailable" with "Try again"). Workspace pages show a full error screen with "Try again" and "Try demo mode".
+- **Live mode:** the `live` loader always rejects with `LIVE_NOT_CONFIGURED` (the REST adapter is Stage C), whether or not `NEXT_PUBLIC_API_BASE_URL` is set. The live form still validates; a valid submit shows the same message.
+- **`?demoFault=`:** applied through `applyDemoFault()` in `lib/services.ts` (dynamic import, so the bridge never imports the adapter), each time demo services are built.
+- **403 in place:** `PermissionGuard` renders the shared `ForbiddenScreen` instead of redirecting to `/403`, so the URL stays and there is no flash of the page. `/forbidden` (and `/403`) render the same screen. Rules: `requiredPermissionForPath()` in `shell/navigation.ts` = every nav item's `requiredPermission` for its href and sub-paths, plus `/employees/new` (`employee:create`) and `/employees/*/edit` (`employee:update`). The most specific rule wins.
+- **Redirects:** `?next=` is accepted only as a same-origin relative path that is not a public page (`safeNextPath` in `lib/routes.ts`). A user-initiated log out / switch mode goes to plain `/login` (no `next`); an expired session keeps `next`.
+- **Switch mode** goes to the other enabled mode (`switchMode`: logout → cache clear → rebuild → login page). With a single enabled mode (the default `demo` build) it signs out and returns to the login page.
+- **Password reset:** added `useForgotPassword` / `useResetPassword` to app-core (`features/auth`). They work while services failed to build (they reject with the build error). In demo mode the pages explain that reset isn't available, and the adapter answers `NOT_SUPPORTED_IN_MODE`.
+- **Tests:** component tests use the real app-core providers through `src/test/services-harness.tsx` and `next/navigation` through `src/test/next-navigation-mock.ts`. `apps/web/eslint.config.mjs` lets `**/*.test.tsx` import `@hrms/adapter-mock/testing` only (the rest of the data-layer rule still applies).
+- `shared/components/AuthPlaceholder.tsx` is no longer used; it was left in place because `shared/` belongs to B11.
