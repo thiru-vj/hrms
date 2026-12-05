@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@hrms/ui-web';
 import { useEffect } from 'react';
 import './globals.css';
 
@@ -30,13 +31,7 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
         <p className="text-muted-foreground max-w-md text-sm">
           The application failed to load. Try again, or reload the page.
         </p>
-        <button
-          type="button"
-          onClick={retry}
-          className="bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-9 items-center rounded-md px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-        >
-          Try again
-        </button>
+        <Button onClick={retry}>Try again</Button>
       </body>
     </html>
   );

@@ -104,7 +104,7 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Done when**
 
-- [ ] Every component renders correctly in light and dark on a showcase page (built in B04).
+- [x] Every component renders correctly in light and dark on a showcase page (built in B04). _(Verified on `/_dev/design-system` in both themes; a unit test fails if a ui-web export is missing from the gallery.)_
 
 **Notes (deviations)**
 
@@ -114,7 +114,8 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 - `StatusBadge` is generic (`tone` + `label` + optional `icon`). The mapping from domain statuses to tone/icon/label belongs to the feature layer, because `ui-web` must not import `@hrms/domain`.
 - Portalled floating content (Popover, Select, DropdownMenu, Tooltip, Combobox) uses the `--z-modal` layer, not `--z-dropdown`, so that it stacks above an open dialog.
 - Inputs use `bg-surface` rather than `--elevated`, because muted placeholder text on `--elevated` fails AA in light. Tabs use the underline style for the same reason.
-- "Done when" stays open until the B04 showcase page exists.
+- "Done when" was ticked with the B04 shell wiring (showcase page).
+- Known issue: `date-picker.tsx` contains a mis-encoded en dash (`â€“`) in the range label; it shows up in the DateRangePicker trigger once a range is picked.
 
 ---
 
@@ -127,14 +128,14 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-> **Status:** the app skeleton (everything that does not depend on `@hrms/ui-web` / `@hrms/ui-tokens`) is done. Importing the ui-web styles, the AppShell and the design-system component gallery are **deferred to the shell wiring after the B02/B03 merge**; until then `globals.css` holds a marked `TEMP` token subset and `(workspace)/layout.tsx` a temporary frame.
+> **Status:** done. The skeleton landed first; the ui-web styles, the AppShell and the design-system gallery were wired after the B02/B03 merge.
 
-- [ ] Next.js App Router + TypeScript + Tailwind v4. Import `@hrms/ui-web` styles and `@hrms/ui-tokens` CSS.
+- [x] Next.js App Router + TypeScript + Tailwind v4. Import `@hrms/ui-web` styles and `@hrms/ui-tokens` CSS.
   - [x] Next.js 16 App Router + TypeScript (strict, typed routes) + Tailwind v4 via `@tailwindcss/postcss`; fonts via `next/font`.
-  - [ ] Import `@hrms/ui-web/styles.css` (deferred: placeholder comment + `TEMP` block in `globals.css`).
+  - [x] Import `@hrms/ui-web/styles.css` (it brings the token CSS); `@source` covers `apps/web/src`.
 - [x] Theme provider (`next-themes`: light, dark and system, persisted, no flash).
 - [x] `config/env.ts`: Zod-parse `NEXT_PUBLIC_DATA_MODES`, `NEXT_PUBLIC_DEFAULT_MODE`, `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_PROFILE` and `NEXT_PUBLIC_DEMO_LATENCY_MS`.
-- [ ] AppShell (deferred to the shell wiring after the ui-web merge; a temporary frame with an unfiltered nav and a theme toggle is in place):
+- [x] AppShell:
   - collapsible sidebar, which becomes a sheet on mobile
   - topbar with theme toggle and user menu placeholder
   - breadcrumbs
@@ -143,8 +144,17 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Done when**
 
-- [ ] `pnpm dev` shows the shell with every nav route reachable (placeholder content). _(Every nav route is reachable from the temporary frame; the real shell comes with the ui-web wiring.)_
-- [ ] The design-system page shows all components, and theme switching persists across reloads. _(Theme persistence works and is covered by the e2e smoke test; the component gallery waits for ui-web.)_
+- [x] `pnpm dev` shows the shell with every nav route reachable (placeholder content).
+- [x] The design-system page shows all components, and theme switching persists across reloads.
+
+**Notes (deviations)**
+
+- Navigation is unfiltered (`canSee = () => true`, `TODO(B09)`). The data mode comes from `env.defaultMode` and the user menu shows a placeholder user (`TODO(B09)`/`TODO(B10)`). The session actions (switch mode, reset demo data, log out) are disabled.
+- `ModeBadge` and `DemoModeBanner` were built here as presentational components that take a `mode` prop. B10 only wires them to the session.
+- `ThemeToggle` has two variants: a segmented control on the public pages and a dropdown menu in the topbar. The user menu also has a theme submenu.
+- Extra shell files: `CommandPalette.tsx` (⌘K / Ctrl+K over the nav destinations), `BrandMark.tsx`, `sidebar-state.ts` (collapsed state persisted as `hrms.sidebar.collapsed`), and `breadcrumb-trail.ts` / `breadcrumb-context.tsx` (`useBreadcrumbLabel`).
+- The gallery lives in `features/design-system/`, so the route file stays thin.
+- The notifications bell is a link to `/notifications`. The unread badge is `TODO(B25)`.
 
 ---
 

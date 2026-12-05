@@ -1,3 +1,4 @@
+import { Button } from '@hrms/ui-web';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { env } from '@/config/env';
@@ -14,16 +15,13 @@ export default function LoginPage() {
       description={`Enabled modes: ${env.dataModes.join(', ')} (default: ${env.defaultMode}).`}
       batch="B10"
     >
-      <div className="flex flex-col gap-2 text-sm">
-        <Link
-          href={routes.dashboard}
-          className="bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-9 items-center justify-center rounded-md px-4 font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-        >
-          Continue to the workspace
-        </Link>
-        <Link href={routes.forgotPassword} className="text-primary text-center hover:underline">
-          Forgot password?
-        </Link>
+      <div className="flex flex-col gap-2">
+        <Button asChild>
+          <Link href={routes.dashboard}>Continue to the workspace</Link>
+        </Button>
+        <Button asChild variant="link" size="sm">
+          <Link href={routes.forgotPassword}>Forgot password?</Link>
+        </Button>
       </div>
     </AuthPlaceholder>
   );
