@@ -270,23 +270,34 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] `db/mock-db.ts`: typed collections with `findById`, `query` and `transaction(fn)`. A transaction snapshots state and rolls back on throw.
-- [ ] `db/persistence.ts`: load and save through `StorageDriver`, using key `hrms.demo.db.v{schemaVersion}`. Re-seed when the data is missing or the version differs.
-- [ ] `engine/actor.ts`: the current demo actor, set by `auth.loginAsPersona`.
-- [ ] `engine/guard.ts`: `requirePermission(actor, perm)` throws `AppError(forbidden)`. `requireVisible(...)` throws `not_found` for resources outside the actor's scope.
-- [ ] `engine/latency.ts` and `engine/faults.ts`: configurable delay, and failure injection with `?demoFault=`.
-- [ ] `engine/query.ts` and `engine/paginate.ts`: generic filter, sort and paginate helpers that match the `ListQuery` semantics.
-- [ ] Implement the first services:
+- [x] `db/mock-db.ts`: typed collections with `findById`, `query` and `transaction(fn)`. A transaction snapshots state and rolls back on throw.
+- [x] `db/persistence.ts`: load and save through `StorageDriver`, using key `hrms.demo.db.v{schemaVersion}`. Re-seed when the data is missing or the version differs.
+- [x] `engine/actor.ts`: the current demo actor, set by `auth.loginAsPersona`.
+- [x] `engine/guard.ts`: `requirePermission(actor, perm)` throws `AppError(forbidden)`. `requireVisible(...)` throws `not_found` for resources outside the actor's scope.
+- [x] `engine/latency.ts` and `engine/faults.ts`: configurable delay, and failure injection with `?demoFault=`.
+- [x] `engine/query.ts` and `engine/paginate.ts`: generic filter, sort and paginate helpers that match the `ListQuery` semantics.
+- [x] Implement the first services:
   - `auth`: `listPersonas`, `loginAsPersona`, `logout`, `getSession`
   - `me`: `get`
   - `system`: `resetDemoData`
-- [ ] Every other service starts as a stub that throws `AppError('server', 'NOT_IMPLEMENTED_IN_DEMO')`. Each stub is filled in its feature batch.
-- [ ] Run the conformance suite for `auth`/`me` against the mock adapter.
+- [x] Every other service starts as a stub that throws `AppError('server', 'NOT_IMPLEMENTED_IN_DEMO')`. Each stub is filled in its feature batch.
+- [x] Run the conformance suite for `auth`/`me` against the mock adapter.
 
 **Done when**
 
-- [ ] A Vitest test can log in as each persona and get the correct `me.permissions`.
-- [ ] Reset restores the seed state.
+- [x] A Vitest test can log in as each persona and get the correct `me.permissions`.
+- [x] Reset restores the seed state.
+
+**Notes (deviations)**
+
+- The seed is injected (`seed: () => DemoDataset`). The default calls `generateDemoDataset({ seed: 42, today, timeZone: 'Asia/Kolkata' })`. Tests use the hand-written fixture in `src/testing/fixture.ts`, exposed as `@hrms/adapter-mock/testing` together with `createTestMockAdapter()`.
+- There is no `paginate.ts`. `engine/query.ts` (`listItems`, `eq`, `oneOf`, `matchesSearch`, `cursorPaginate`) builds on the data-access `paginate`.
+- Every method is wrapped in `withEngine` automatically by a Proxy in `create-mock-services.ts`. The wrapper handles faults, latency, DomainError → AppError with a correlation id, and a flush when the DB is dirty. `system.getDataMode` stays synchronous.
+- Stub services list every method explicitly (`todo('method')` from `services/not-implemented.ts`), so each feature edits only its own `*.mock.ts`.
+- `notify` takes `link` (the `Notification` model's field) instead of `payload`.
+- Login also writes a `sessions` row, `lastLoginAt` and a `LOGIN` audit entry. Logout revokes the session row. Reset adds a `DEMO_DATA_RESET` audit entry.
+- `MockAdapterHandle` comes from `createMockAdapter()` or `getMockAdapterHandle(services)`, so the web app can call `setFault(parseDemoFault(param))`.
+- The paging conformance suite runs against the engine's `listItems` over the DB, because no list service exists yet. In B13, switch it to `employees.list`.
 
 ---
 
@@ -299,16 +310,26 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] `session/`: a small store (Zustand) holding `{ mode, user, status }`, plus `useSession`, `useCurrentUser` and `useDataMode`.
-- [ ] `services/`: `ServicesProvider` receives a `createServicesForMode` function from the app (dependency injection). `useServices()`.
-- [ ] `query/`: `createQueryClient()`, with retry rules (never retry 4xx) and global `AppError` handling (`unauthenticated` → logout). Add a key factory that prefixes keys with the mode.
-- [ ] `permissions/`: `usePermission(perm)` and `<Can permission>`.
-- [ ] Mode switch action: logout, then `queryClient.clear()`, rebuild the services, and set the mode.
+- [x] `session/`: a small store (Zustand) holding `{ mode, user, status }`, plus `useSession`, `useCurrentUser` and `useDataMode`.
+- [x] `services/`: `ServicesProvider` receives a `createServicesForMode` function from the app (dependency injection). `useServices()`.
+- [x] `query/`: `createQueryClient()`, with retry rules (never retry 4xx) and global `AppError` handling (`unauthenticated` → logout). Add a key factory that prefixes keys with the mode.
+- [x] `permissions/`: `usePermission(perm)` and `<Can permission>`.
+- [x] Mode switch action: logout, then `queryClient.clear()`, rebuild the services, and set the mode.
 - [ ] Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.
 
 **Done when**
 
-- [ ] Unit tests cover the mode switch clearing cache and session, and `<Can>` rendering per persona.
+- [x] Unit tests cover the mode switch clearing cache and session, and `<Can>` rendering per persona.
+
+**Notes (deviations)**
+
+- The `apps/web` wiring (`lib/services.ts`, `providers/ServicesBridge.tsx`) is not done here: it is out of scope for this package agent. Wire it as `<QueryClientProvider client={createQueryClient()}><ServicesProvider createServicesForMode storage initialMode availableModes><ServicesGate>`.
+- The lifecycle lives in a React-free `createAppController()`; `ServicesProvider` only hosts it. The session store is created per provider rather than as a module singleton. The provider reads its props once, on mount.
+- `useServices()` throws outside the provider and while the services are building. Render data hooks inside `<ServicesGate>`. `useServicesState()` exposes `loading | ready | error` plus `retry`, so the login page can show "Server unavailable".
+- A failed build for a mode keeps that mode with `status: 'error'`. It never falls back to demo.
+- Login and logout also clear the query cache, so no data leaks between users. `expire()` (the global `unauthenticated` hook) signs out locally only.
+- Helpers: `useAppQuery` / `useAppMutation` (mode-prefixed keys, AppError typing, prefix invalidation), `createFeatureKeys`, and the `NoVariables` / `NoResult` aliases.
+- Extra `features/system` (`useResetDemoData`). Tests run in jsdom with `@testing-library/react` and the mock adapter as a dev dependency.
 
 ---
 
