@@ -1,0 +1,2 @@
+# Format staged files (pnpm-independent: works even if the pnpm shim is broken)
+./node_modules/.bin/lint-staged

@@ -1,0 +1,286 @@
+# Stage A — Frontend Foundation (B01–B10)
+
+At the end of Stage A you can open the web app, choose **Demo** on the login page, pick a persona and land in a themed app shell whose sidebar matches that role. Every request is served by the mock adapter.
+
+---
+
+## B01 — Monorepo bootstrap · M
+
+**Goal:** an empty but working workspace with shared tooling.
+**Depends on:** nothing.
+
+**Create**
+
+```
+package.json  pnpm-workspace.yaml (with dependency catalog)  turbo.json  .nvmrc
+.editorconfig  .gitattributes  .prettierrc.json  .prettierignore  .gitignore
+.env.example  .lintstagedrc.mjs  commitlint.config.mjs  .husky/{pre-commit,commit-msg}
+packages/config-typescript/{base,library,react-library,web-library,nextjs,react-native}.json
+packages/config-eslint/{base,boundaries,library,react,next,index}.js
+packages/config-vitest/vitest.preset.{js,d.ts}
+tooling/generators/plopfile.mjs + templates/package/*   (`pnpm gen package …`)
+apps/mobile/README.md  integrations/mcp-server/README.md  backends/README.md
+```
+
+**Tasks**
+
+- [x] Fix pnpm locally (a PowerShell profile function routes `pnpm` through corepack). Pin `packageManager` (`pnpm@10.34.9`).
+- [x] Set the workspace globs: `apps/*`, `packages/*`, `tooling/*`, `integrations/*`, `backends/node-*`.
+- [x] Add turbo pipelines: `build`, `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `clean`, `generate`. Set correct `dependsOn` and `outputs`.
+- [x] Create the strict TS base (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`).
+- [x] Create ESLint flat-config presets, including the boundary rules from doc 02 §3. Verified with a throwaway package: violations are caught and the composition root is exempt.
+- [x] Set up Prettier with the Tailwind plugin, and Husky + lint-staged + commitlint (conventional commits).
+- [ ] `git init` (done), then make the first commit. **This waits on git identity:** set `user.name` / `user.email` first.
+
+**Done when**
+
+- [x] `pnpm install && pnpm lint && pnpm typecheck` succeed on the empty workspace.
+- [x] The reserved folders contain READMEs explaining their future purpose.
+
+**Pinned versions (B01):** TypeScript 6.0.3 (typescript-eslint supports < 6.1), ESLint 9.39 (eslint-plugin-react does not support ESLint 10 yet), pnpm 10.34.9, Turborepo 2.11, Vitest 5.1, Prettier 3.10. Every version lives in the `catalog:` of `pnpm-workspace.yaml`.
+
+**Conventions set here:**
+
+- Internal packages are **just-in-time TypeScript** (`exports` points at `src/index.ts`, no build step); the consumer's bundler compiles them.
+- TS 6 defaults `types` to `[]`. A package that needs Node or other globals must list them in its tsconfig `types`.
+- Git hooks call `./node_modules/.bin/*` directly, so they work even where the `pnpm` shim does not.
+
+---
+
+## B02 — Design tokens + theming · M
+
+**Goal:** a single source of truth for colors, spacing, radii, shadows and type, in light and dark.
+**Depends on:** B01.
+
+**Create**
+
+```
+packages/ui-tokens/src/{colors.ts, typography.ts, spacing.ts, radius.ts, shadows.ts, motion.ts, z-index.ts, index.ts}
+packages/ui-tokens/scripts/build-css.ts → dist/tokens.css
+packages/ui-tokens/src/__tests__/contrast.test.ts
+```
+
+**Tasks**
+
+- [ ] Encode every value from doc 09: three brand families plus neutrals, destructive, chart series, and the `-strong` text tokens.
+- [ ] Write a build script that emits `:root { … }` and `.dark { … }` CSS variables.
+- [ ] Write a contrast test that fails the build if any documented text pair drops below 4.5:1.
+- [ ] Export a typed JS object for future React Native use.
+
+**Done when**
+
+- [ ] `dist/tokens.css` is generated, and the contrast test passes.
+
+---
+
+## B03 — UI component library (`@hrms/ui-web`) · L
+
+**Goal:** themed design-system primitives used by every screen.
+**Depends on:** B02.
+
+**Create** `packages/ui-web/src/components/`, containing:
+
+- **Actions and form controls:** Button, IconButton, Input, Textarea, Select, Combobox, Checkbox, Switch, RadioGroup, DatePicker, DateRangePicker, Form (RHF bindings)
+- **Data display:** Badge, StatusBadge, Avatar, Card, Table primitives, Tabs, Skeleton, Progress, Pagination
+- **Overlays and feedback:** Dialog, AlertDialog, Sheet, Popover, Tooltip, DropdownMenu, Toast (sonner)
+- **Layout:** Separator, ScrollArea, Breadcrumb, Command
+
+Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base.css` (Tailwind v4 `@theme` mapped to the token variables).
+
+**Tasks**
+
+- [ ] Initialize shadcn/ui inside the package, then replace every color with semantic token classes (`bg-primary`, `text-muted-foreground`, …).
+- [ ] Define the variants:
+  - Button: `primary | outline | ghost | destructive | link`
+  - Badge: `neutral | primary | success | warning | danger`, mapped to soft and strong tokens
+- [ ] `StatusBadge` maps domain statuses (PENDING, APPROVED, …) to variant + icon + label.
+- [ ] Add a lint rule that bans raw hex colors and Tailwind palette classes in this package.
+
+**Done when**
+
+- [ ] Every component renders correctly in light and dark on a showcase page (built in B04).
+
+---
+
+## B04 — Web app skeleton + app shell · M
+
+**Goal:** Next.js app with providers, layouts, a role-aware navigation config and the design-system showcase.
+**Depends on:** B03.
+
+**Create:** the `apps/web` tree from doc 02 §4. Pages are placeholders for now. Also create `shell/*`, `providers/*`, `config/env.ts` and `app/(workspace)/_dev/design-system/page.tsx`.
+
+**Tasks**
+
+- [ ] Next.js App Router + TypeScript + Tailwind v4. Import `@hrms/ui-web` styles and `@hrms/ui-tokens` CSS.
+- [ ] Theme provider (`next-themes`: light, dark and system, persisted, no flash).
+- [ ] `config/env.ts`: Zod-parse `NEXT_PUBLIC_DATA_MODES`, `NEXT_PUBLIC_DEFAULT_MODE`, `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_PROFILE` and `NEXT_PUBLIC_DEMO_LATENCY_MS`.
+- [ ] AppShell:
+  - collapsible sidebar, which becomes a sheet on mobile
+  - topbar with theme toggle and user menu placeholder
+  - breadcrumbs
+- [ ] `shell/navigation.ts`: nav items, each with a `requiredPermission`. Filtering is wired in B09.
+- [ ] `not-found`, `error`, `global-error` pages.
+
+**Done when**
+
+- [ ] `pnpm dev` shows the shell with every nav route reachable (placeholder content).
+- [ ] The design-system page shows all components, and theme switching persists across reloads.
+
+---
+
+## B05 — Domain package (`@hrms/domain`) · L
+
+**Goal:** frontend-owned models and pure business rules, shared by the mock adapter, UI previews and mobile.
+**Depends on:** B01.
+
+**Create:** the `packages/domain/src` tree from doc 02 §6.
+
+**Tasks**
+
+- [ ] Branded IDs (`EmployeeId`, `DepartmentId`, …), plus `IsoDate` (`YYYY-MM-DD`) and `IsoInstant` string types.
+- [ ] Models for every entity in doc 04, as **UI-facing** types: `EmployeeSummary` vs `Employee`, `LeaveRequest` with `approvalSteps`, `AttendanceDay`, `LeaveBalance` with a derived `available`.
+- [ ] Enums: Role, EmploymentStatus, EmploymentType, AttendanceStatus, LeaveStatus, LeaveSession, ApprovalStepStatus, NotificationType, AuditAction.
+- [ ] `permissions/`: the permission list and role → permission matrix from doc 07, plus `can(user, permission)`.
+- [ ] `rules/leave/count-leave-days.ts`: full and half days, excluding weekends and holidays per policy.
+- [ ] `rules/leave/overlap.ts`: half-day slot model (doc 04 §3).
+- [ ] `rules/leave/balance.ts`: available, reserve, release, deduct and restore, as pure functions returning new values plus ledger entries.
+- [ ] `rules/leave/workflow.ts`: state machine with `submit`, `approveStep`, `reject` and `cancel`, and no self-approval.
+- [ ] `rules/attendance/`: derive `workDate` from an instant and a time zone, and `evaluateDay` (late, early, worked minutes, missing check-out).
+- [ ] Table-driven unit tests for every rule. Include half-day edge cases, a holiday inside a range, and DST and midnight cases.
+
+**Done when**
+
+- [ ] `pnpm --filter @hrms/domain test` passes with at least 95% coverage on `rules/`.
+
+---
+
+## B06 — Data-access ports (`@hrms/data-access`) · M
+
+**Goal:** the contract between UI and any data source.
+**Depends on:** B05.
+
+**Create:** the `packages/data-access/src` tree from doc 02 §6.
+
+**Tasks**
+
+- [ ] Define every service interface from doc 11 §4. The method list must cover every page in doc 08. Use the endpoint catalogue in doc 05 §3 as the checklist.
+- [ ] Add `AppError` (`kind`, `code`, `message`, `fieldErrors`, `correlationId`) and the error-code constants (same codes as doc 05).
+- [ ] Add `Page<T>`, `ListQuery` (`page`, `size`, `sort`, `filters`) and `CursorPage<T>`.
+- [ ] Add the `StorageDriver` interface (`get`, `set`, `remove`; async).
+- [ ] Add `createServices({ mode, config, storage })`, which uses async loaders and dynamic `import()` per mode.
+- [ ] Start the `testing/conformance/` kit with a `defineConformanceSuite(name, makeServices)` helper. Suites per service are added as features land.
+
+**Done when**
+
+- [ ] The package compiles with zero implementation code, and `createServices` throws a clear error for an unregistered mode.
+
+---
+
+## B07 — Mock data generator + personas (`@hrms/mock-data`) · L
+
+**Goal:** a realistic, deterministic, today-relative demo dataset.
+**Depends on:** B05.
+
+**Create:** the `packages/mock-data/src` tree from doc 02 §6.
+
+**Tasks**
+
+- [ ] Seeded PRNG (`random.ts`). No `Math.random` anywhere.
+- [ ] `generateDemoDataset({ seed, today, timeZone })` returns the full collection set in doc 11 §5.3.
+- [ ] `personas.ts` defines three personas:
+  - Admin (HR head)
+  - Manager (Engineering lead, 6 reports)
+  - Staff (reports to the Manager)
+
+  Each persona gets an id, display name, role and a short description for the login cards.
+
+- [ ] Attendance is generated with the `domain` rules, so the stored late, early and missing flags are consistent.
+- [ ] Leave balances are derived from approved and pending requests through the `domain` balance rules, so the ledger and the totals agree.
+- [ ] Include pending requests at **both** approval steps, so both the Manager and Admin personas have work in their queues.
+- [ ] `factories/` for tests.
+- [ ] Tests:
+  - the same seed gives the same dataset
+  - balances reconcile with the requests
+  - no overlapping active leave
+  - no attendance on holidays or weekends unless intended
+
+**Done when**
+
+- [ ] A snapshot of summary counts is stable, and the invariant tests pass.
+
+---
+
+## B08 — Mock adapter engine (`@hrms/adapter-mock`) · L
+
+**Goal:** a fake backend that enforces the same rules and permissions as the real one.
+**Depends on:** B06, B07.
+
+**Create:** the `packages/adapter-mock/src` tree from doc 02 §6.
+
+**Tasks**
+
+- [ ] `db/mock-db.ts`: typed collections with `findById`, `query` and `transaction(fn)`. A transaction snapshots state and rolls back on throw.
+- [ ] `db/persistence.ts`: load and save through `StorageDriver`, using key `hrms.demo.db.v{schemaVersion}`. Re-seed when the data is missing or the version differs.
+- [ ] `engine/actor.ts`: the current demo actor, set by `auth.loginAsPersona`.
+- [ ] `engine/guard.ts`: `requirePermission(actor, perm)` throws `AppError(forbidden)`. `requireVisible(...)` throws `not_found` for resources outside the actor's scope.
+- [ ] `engine/latency.ts` and `engine/faults.ts`: configurable delay, and failure injection with `?demoFault=`.
+- [ ] `engine/query.ts` and `engine/paginate.ts`: generic filter, sort and paginate helpers that match the `ListQuery` semantics.
+- [ ] Implement the first services:
+  - `auth`: `listPersonas`, `loginAsPersona`, `logout`, `getSession`
+  - `me`: `get`
+  - `system`: `resetDemoData`
+- [ ] Every other service starts as a stub that throws `AppError('server', 'NOT_IMPLEMENTED_IN_DEMO')`. Each stub is filled in its feature batch.
+- [ ] Run the conformance suite for `auth`/`me` against the mock adapter.
+
+**Done when**
+
+- [ ] A Vitest test can log in as each persona and get the correct `me.permissions`.
+- [ ] Reset restores the seed state.
+
+---
+
+## B09 — App-core (`@hrms/app-core`) · M
+
+**Goal:** the shared, platform-neutral React layer: session, mode, services and query.
+**Depends on:** B06.
+
+**Create:** the `packages/app-core/src` tree from doc 02 §5.
+
+**Tasks**
+
+- [ ] `session/`: a small store (Zustand) holding `{ mode, user, status }`, plus `useSession`, `useCurrentUser` and `useDataMode`.
+- [ ] `services/`: `ServicesProvider` receives a `createServicesForMode` function from the app (dependency injection). `useServices()`.
+- [ ] `query/`: `createQueryClient()`, with retry rules (never retry 4xx) and global `AppError` handling (`unauthenticated` → logout). Add a key factory that prefixes keys with the mode.
+- [ ] `permissions/`: `usePermission(perm)` and `<Can permission>`.
+- [ ] Mode switch action: logout, then `queryClient.clear()`, rebuild the services, and set the mode.
+- [ ] Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.
+
+**Done when**
+
+- [ ] Unit tests cover the mode switch clearing cache and session, and `<Can>` rendering per persona.
+
+---
+
+## B10 — Login with Demo/Live selection + guards · M
+
+**Goal:** the complete entry experience.
+**Depends on:** B04, B08, B09.
+
+**Create:** `features/auth/components/*`, `shell/AuthGuard.tsx`, `shell/PermissionGuard.tsx`, `shell/DemoModeBanner.tsx` and `shell/ModeBadge.tsx`.
+
+**Tasks**
+
+- [ ] `LoginScreen` has a segmented **ModeSelector**: `Demo | Live`. Only the modes allowed by `NEXT_PUBLIC_DATA_MODES` are shown, and the default comes from config or the last choice.
+- [ ] **Demo**: `DemoPersonaPicker` shows three cards (role, name, what you can try). Clicking a card logs in. Include a small "Data stays in your browser" note.
+- [ ] **Live**: `LiveLoginForm` (workspace, email, password) with Zod validation. Until Stage C it shows "Live backend not configured" when no API URL is set.
+- [ ] `AuthGuard` redirects anonymous users to `/login?next=…`. `PermissionGuard` sends users to `/403`.
+- [ ] Filter the sidebar by permissions.
+- [ ] Add the demo banner and the mode badge in the topbar.
+- [ ] User menu: profile, theme, "Switch mode", "Reset demo data" (demo only), and logout.
+
+**Done when**
+
+- [ ] Each persona sees a different sidebar.
+- [ ] Opening an admin URL as Staff shows a 403.
+- [ ] A reload keeps the demo session.
+- [ ] Switching mode returns to the login page with the cache cleared.
