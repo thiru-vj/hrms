@@ -62,14 +62,20 @@ packages/ui-tokens/src/__tests__/contrast.test.ts
 
 **Tasks**
 
-- [ ] Encode every value from doc 09: three brand families plus neutrals, destructive, chart series, and the `-strong` text tokens.
-- [ ] Write a build script that emits `:root { … }` and `.dark { … }` CSS variables.
-- [ ] Write a contrast test that fails the build if any documented text pair drops below 4.5:1.
-- [ ] Export a typed JS object for future React Native use.
+- [x] Encode every value from doc 09: three brand families plus neutrals, destructive, chart series, and the `-strong` text tokens.
+- [x] Write a build script that emits `:root { … }` and `.dark { … }` CSS variables.
+- [x] Write a contrast test that fails the build if any documented text pair drops below 4.5:1.
+- [x] Export a typed JS object for future React Native use.
 
 **Done when**
 
-- [ ] `dist/tokens.css` is generated, and the contrast test passes.
+- [x] `dist/tokens.css` is generated, and the contrast test passes.
+
+**Notes (deviations)**
+
+- Doc 09 leaves three text tokens open, so three were added, and each one is covered by the contrast test: `--secondary-foreground` and `--tertiary-foreground` (#101522 in both themes, because white on teal or amber fails), and `--destructive-strong` (light #B91C1C, dark #F87171), because #DC2626 on `--destructive-soft` is only 3.95:1. The danger badge uses it.
+- Dark shadows are not specified in doc 09. They use weak black shadows (`rgb(0 0 0 / .2–.32)`), and elevation in dark mode still comes from the surface step.
+- `dist/tokens.css` is committed (re-included by `packages/ui-tokens/.gitignore`) and rebuilt by turbo `generate`. The JS object is the JIT `src/index.ts` export (`tokens`), not a `dist/index.js` build.
 
 ---
 
@@ -89,16 +95,26 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] Initialize shadcn/ui inside the package, then replace every color with semantic token classes (`bg-primary`, `text-muted-foreground`, …).
-- [ ] Define the variants:
+- [x] Initialize shadcn/ui inside the package, then replace every color with semantic token classes (`bg-primary`, `text-muted-foreground`, …).
+- [x] Define the variants:
   - Button: `primary | outline | ghost | destructive | link`
   - Badge: `neutral | primary | success | warning | danger`, mapped to soft and strong tokens
-- [ ] `StatusBadge` maps domain statuses (PENDING, APPROVED, …) to variant + icon + label.
-- [ ] Add a lint rule that bans raw hex colors and Tailwind palette classes in this package.
+- [x] `StatusBadge` maps domain statuses (PENDING, APPROVED, …) to variant + icon + label.
+- [x] Add a lint rule that bans raw hex colors and Tailwind palette classes in this package.
 
 **Done when**
 
 - [ ] Every component renders correctly in light and dark on a showcase page (built in B04).
+
+**Notes (deviations)**
+
+- The shadcn CLI needs an app, so the components were written by hand in the shadcn style (unified `radix-ui`, cva, `cn()`). Tailwind's default palette is removed from the theme (`--color-*: initial`), so palette classes produce no CSS at all.
+- The stylesheet is `src/styles/theme.css`, not `base.css`. It is exported as `@hrms/ui-web/styles.css` and already includes `tailwindcss`, `tw-animate-css` and the token CSS.
+- Extra variants: Button `secondary-outline` and sizes `sm | md | lg | icon` (`lg` = 40px); Badge `muted`. The Badge prop is `tone`.
+- `StatusBadge` is generic (`tone` + `label` + optional `icon`). The mapping from domain statuses to tone/icon/label belongs to the feature layer, because `ui-web` must not import `@hrms/domain`.
+- Portalled floating content (Popover, Select, DropdownMenu, Tooltip, Combobox) uses the `--z-modal` layer, not `--z-dropdown`, so that it stacks above an open dialog.
+- Inputs use `bg-surface` rather than `--elevated`, because muted placeholder text on `--elevated` fails AA in light. Tabs use the underline style for the same reason.
+- "Done when" stays open until the B04 showcase page exists.
 
 ---
 
