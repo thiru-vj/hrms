@@ -1,12 +1,6 @@
 import { can, permissionsFor } from '@hrms/domain';
 import { describe, expect, it } from 'vitest';
-import {
-  DEMO_PERSONAS,
-  DEMO_PERSONA_BY_KEY,
-  STAFF_MANAGER_ID,
-  STAFF_PERSONA,
-  generateDemoDataset,
-} from './index';
+import { DEMO_PERSONAS, DEMO_PERSONA_BY_KEY, STAFF_MANAGER_ID, STAFF_PERSONA } from './index';
 
 describe('personas', () => {
   it('has admin, manager and staff with unique stable ids', () => {
@@ -28,13 +22,5 @@ describe('personas', () => {
     expect(can({ permissions: perms('manager') }, 'leave:approve')).toBe(true);
     expect(can({ permissions: perms('staff') }, 'leave:approve')).toBe(false);
     expect(STAFF_PERSONA.highlights.length).toBeGreaterThan(0);
-  });
-});
-
-describe('generateDemoDataset', () => {
-  it('is a B07 placeholder', () => {
-    expect(() =>
-      generateDemoDataset({ seed: 1, today: '2026-12-05', timeZone: 'Asia/Kolkata' }),
-    ).toThrow('Implemented in B07');
   });
 });

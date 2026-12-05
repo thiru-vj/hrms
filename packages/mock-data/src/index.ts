@@ -1,9 +1,7 @@
 /**
- * Public surface of @hrms/mock-data. Types and personas now; the deterministic generator
- * lands in B07.
+ * Public surface of @hrms/mock-data: dataset types, demo personas, the deterministic
+ * generator and test factories (also available as `@hrms/mock-data/factories`).
  */
-import type { DemoDataset, GenerateDemoDatasetOptions } from './dataset';
-
 export { DEMO_COLLECTIONS, DEMO_DATASET_SCHEMA_VERSION } from './dataset';
 export type {
   DemoCollection,
@@ -25,8 +23,15 @@ export {
   STAFF_MANAGER_ID,
   STAFF_PERSONA,
 } from './personas';
-
-/** Build the demo organization for `today` from `seed` (same inputs → same output). */
-export function generateDemoDataset(_options: GenerateDemoDatasetOptions): DemoDataset {
-  throw new Error('Implemented in B07');
-}
+export { generateDemoDataset } from './seed/generate';
+export { DEMO_EMAIL_DOMAIN, DEMO_ORGANIZATION_NAME } from './seed/organization';
+export { summarizeDataset } from './summary';
+export type { DemoDatasetSummary } from './summary';
+export {
+  buildAttendanceRecord,
+  buildDataset,
+  buildEmployee,
+  buildLeaveRequest,
+  resetFactorySequence,
+} from './factories';
+export type { BuildDatasetOptions } from './factories';

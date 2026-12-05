@@ -246,20 +246,20 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] Seeded PRNG (`random.ts`). No `Math.random` anywhere.
-- [ ] `generateDemoDataset({ seed, today, timeZone })` returns the full collection set in doc 11 §5.3.
-- [ ] `personas.ts` defines three personas:
+- [x] Seeded PRNG (`random.ts`). No `Math.random` anywhere.
+- [x] `generateDemoDataset({ seed, today, timeZone })` returns the full collection set in doc 11 §5.3.
+- [x] `personas.ts` defines three personas:
   - Admin (HR head)
   - Manager (Engineering lead, 6 reports)
   - Staff (reports to the Manager)
 
   Each persona gets an id, display name, role and a short description for the login cards.
 
-- [ ] Attendance is generated with the `domain` rules, so the stored late, early and missing flags are consistent.
-- [ ] Leave balances are derived from approved and pending requests through the `domain` balance rules, so the ledger and the totals agree.
-- [ ] Include pending requests at **both** approval steps, so both the Manager and Admin personas have work in their queues.
-- [ ] `factories/` for tests.
-- [ ] Tests:
+- [x] Attendance is generated with the `domain` rules, so the stored late, early and missing flags are consistent.
+- [x] Leave balances are derived from approved and pending requests through the `domain` balance rules, so the ledger and the totals agree.
+- [x] Include pending requests at **both** approval steps, so both the Manager and Admin personas have work in their queues.
+- [x] `factories/` for tests.
+- [x] Tests:
   - the same seed gives the same dataset
   - balances reconcile with the requests
   - no overlapping active leave
@@ -267,7 +267,38 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Done when**
 
-- [ ] A snapshot of summary counts is stable, and the invariant tests pass.
+- [x] A snapshot of summary counts is stable, and the invariant tests pass.
+
+**Notes (deviations)**
+
+- Counts for seed 42 on 2026-12-05:
+  - 48 employees (42 active, 3 on notice, 3 inactive) and 48 users (inactive people keep a `DISABLED` account so history resolves)
+  - 61 leave requests: 36 approved, 17 pending (8 at the manager step, 9 at the admin step), 4 rejected, 4 cancelled
+  - 192 balances and 326 ledger rows
+  - 2,810 attendance records, 10 corrections, 318 notifications (~15–18 per persona) and 255 audit entries
+- `random.ts` wraps `createRng` from shared-utils with named streams (`streamFor(seed, label)`), so each module draws independently.
+- Speed: the shared-utils zone helpers build an `Intl.DateTimeFormat` on every call (~0.1 ms), and `evaluateDay` costs ~0.3 ms. Calling them for every record would take over a second.
+  - The generator converts local times with its own cached-formatter clock (`seed/context.ts`).
+  - It memoizes `evaluateDay` per (schedule, punch-pool entry, leave portion, uniform-offset day). Every stored evaluation is a real `evaluateDay` result.
+  - The invariant tests re-run `evaluateDay` and `workDateFor` on every record and compare the clock with `zonedDateTimeToInstant`.
+  - Generation takes ~170–200 ms in Node.
+  - A follow-up worth doing: cache `isValidTimeZone` / formatters in shared-utils, which would also speed up the mock adapter.
+- Weekends and holidays get **no** attendance record. Absences and full-day leave get a `SYSTEM` record (`ABSENT` / `ON_LEAVE`) without punches.
+- Today:
+  - Sam is checked in (even when today is a weekend).
+  - About half of the others are checked in on a working day.
+  - Jordan has no record.
+  - Instants assume the user opens the demo after ~09:30 local.
+- Past approved leave is full-day only, so no `HALF_DAY` + late-mark oddities. Half-day requests are future-only.
+- Persona emails changed from `@lumenworks.example` to `@lumenworks.demo` to match the work-email domain.
+- Three admins: Alex Morgan, Taylor Brooks (HR Business Partner) and the CEO Elena Vasquez. Two are not enough: when Alex approves Taylor's request as her manager, a different admin must take the admin step.
+- The `People/HR` department is named "Human Resources" (code `HR`) to match the persona card.
+- Leave balances open lazily for any leave year a request falls in, with prorated grants for mid-year joiners. Requests never span two leave years.
+- Extra exports:
+  - `summarizeDataset`
+  - `resetFactorySequence`
+  - `buildDemoDataset(options, roster)` (internal; it powers `buildDataset`)
+- Audit volume is 255, somewhat above the "~200" target, because every leave transition and every employee creation is logged.
 
 ---
 
