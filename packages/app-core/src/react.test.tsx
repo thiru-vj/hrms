@@ -7,7 +7,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { useLoginAsPersona } from './features/auth';
+import { useForgotPassword, useLoginAsPersona, useResetPassword } from './features/auth';
 import { useMe } from './features/me';
 import { Can, useCan, usePermission } from './permissions';
 import { createQueryClient } from './query/query-client';
@@ -121,6 +121,23 @@ describe('hooks', () => {
         .getAll()
         .every((q) => q.state.data === undefined),
     ).toBe(true);
+  });
+
+  it('password reset hooks surface the adapter error (demo: NOT_SUPPORTED_IN_MODE)', async () => {
+    const Wrapper = await wrapper();
+    const { result } = renderHook(
+      () => ({ forgot: useForgotPassword(), reset: useResetPassword() }),
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current).not.toBeNull();
+    });
+    await expect(
+      result.current.forgot.mutateAsync({ workspace: 'lumen', email: 'a@b.co' }),
+    ).rejects.toMatchObject({ code: 'NOT_SUPPORTED_IN_MODE' });
+    await expect(
+      result.current.reset.mutateAsync({ token: 't', newPassword: 'long-enough-pass' }),
+    ).rejects.toMatchObject({ code: 'NOT_SUPPORTED_IN_MODE' });
   });
 
   it('useServices throws a clear error outside the provider', () => {
