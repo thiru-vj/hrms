@@ -115,7 +115,7 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 - Portalled floating content (Popover, Select, DropdownMenu, Tooltip, Combobox) uses the `--z-modal` layer, not `--z-dropdown`, so that it stacks above an open dialog.
 - Inputs use `bg-surface` rather than `--elevated`, because muted placeholder text on `--elevated` fails AA in light. Tabs use the underline style for the same reason.
 - "Done when" was ticked with the B04 shell wiring (showcase page).
-- Known issue: `date-picker.tsx` contains a mis-encoded en dash (`â€“`) in the range label; it shows up in the DateRangePicker trigger once a range is picked.
+- Fixed after merge: the DateRangePicker range label had a mis-encoded en dash. It is now written as the `–` escape.
 
 ---
 

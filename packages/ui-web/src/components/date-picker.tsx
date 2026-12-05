@@ -115,7 +115,7 @@ export function DateRangePicker({
   let label = placeholder;
   if (from) {
     label = to
-      ? `${formatDate(from, locale, formatOptions)} â€“ ${formatDate(to, locale, formatOptions)}`
+      ? `${formatDate(from, locale, formatOptions)} – ${formatDate(to, locale, formatOptions)}`
       : formatDate(from, locale, formatOptions);
   }
 
