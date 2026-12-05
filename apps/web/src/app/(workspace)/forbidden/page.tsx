@@ -1,3 +1,4 @@
+import { Button } from '@hrms/ui-web';
 import { ShieldX } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -15,12 +16,9 @@ export default function ForbiddenPage() {
       title="Access denied"
       description="You do not have permission to view this page. Ask an administrator if you think this is a mistake."
       action={
-        <Link
-          href={routes.dashboard}
-          className="bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-9 items-center rounded-md px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-        >
-          Back to dashboard
-        </Link>
+        <Button asChild>
+          <Link href={routes.dashboard}>Back to dashboard</Link>
+        </Button>
       }
     />
   );

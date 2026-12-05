@@ -1,3 +1,4 @@
+import { Button } from '@hrms/ui-web';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { routes } from '@/lib/routes';
@@ -13,12 +14,9 @@ export default function ForgotPasswordPage() {
       description="Request a link to reset your password."
       batch="B10"
     >
-      <Link
-        href={routes.login()}
-        className="text-primary block text-center text-sm hover:underline"
-      >
-        Back to sign in
-      </Link>
+      <Button asChild variant="link" size="sm" className="w-full">
+        <Link href={routes.login()}>Back to sign in</Link>
+      </Button>
     </AuthPlaceholder>
   );
 }

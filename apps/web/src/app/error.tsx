@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@hrms/ui-web';
 import { TriangleExclamationPoint } from 'lucide-react';
 import { useEffect } from 'react';
 import { StatusScreen } from '@/shared/components/StatusScreen';
@@ -33,15 +34,7 @@ export default function ErrorPage({ error, retry }: ErrorPageProps) {
           {digest ? <p className="mt-2 font-mono text-xs">Reference: {digest}</p> : null}
         </>
       }
-      action={
-        <button
-          type="button"
-          onClick={retry}
-          className="bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-9 items-center rounded-md px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-        >
-          Try again
-        </button>
-      }
+      action={<Button onClick={retry}>Try again</Button>}
     />
   );
 }
