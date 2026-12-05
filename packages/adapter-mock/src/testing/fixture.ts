@@ -169,7 +169,7 @@ function buildEmployees(): EmployeeRow[] {
       ...ref,
       firstName: p.firstName,
       lastName: p.lastName,
-      workEmail: `${p.firstName}.${p.lastName}@lumenworks.example`.toLowerCase(),
+      workEmail: `${p.firstName}.${p.lastName}@lumenworks.demo`.toLowerCase(),
       department: p.department,
       designation: p.designation,
       manager: p.manager ? (refs.get(p.manager) ?? null) : null,
