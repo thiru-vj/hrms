@@ -283,10 +283,16 @@ importers:
       '@hrms/domain':
         specifier: workspace:*
         version: link:../domain
+      '@hrms/shared-utils':
+        specifier: workspace:*
+        version: link:../shared-utils
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@hrms/data-access':
+        specifier: workspace:*
+        version: link:../data-access
       '@hrms/eslint-config':
         specifier: workspace:*
         version: link:../config-eslint
