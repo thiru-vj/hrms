@@ -157,20 +157,28 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] Branded IDs (`EmployeeId`, `DepartmentId`, …), plus `IsoDate` (`YYYY-MM-DD`) and `IsoInstant` string types.
-- [ ] Models for every entity in doc 04, as **UI-facing** types: `EmployeeSummary` vs `Employee`, `LeaveRequest` with `approvalSteps`, `AttendanceDay`, `LeaveBalance` with a derived `available`.
-- [ ] Enums: Role, EmploymentStatus, EmploymentType, AttendanceStatus, LeaveStatus, LeaveSession, ApprovalStepStatus, NotificationType, AuditAction.
-- [ ] `permissions/`: the permission list and role → permission matrix from doc 07, plus `can(user, permission)`.
-- [ ] `rules/leave/count-leave-days.ts`: full and half days, excluding weekends and holidays per policy.
-- [ ] `rules/leave/overlap.ts`: half-day slot model (doc 04 §3).
-- [ ] `rules/leave/balance.ts`: available, reserve, release, deduct and restore, as pure functions returning new values plus ledger entries.
-- [ ] `rules/leave/workflow.ts`: state machine with `submit`, `approveStep`, `reject` and `cancel`, and no self-approval.
-- [ ] `rules/attendance/`: derive `workDate` from an instant and a time zone, and `evaluateDay` (late, early, worked minutes, missing check-out).
-- [ ] Table-driven unit tests for every rule. Include half-day edge cases, a holiday inside a range, and DST and midnight cases.
+- [x] Branded IDs (`EmployeeId`, `DepartmentId`, …), plus `IsoDate` (`YYYY-MM-DD`) and `IsoInstant` string types.
+- [x] Models for every entity in doc 04, as **UI-facing** types: `EmployeeSummary` vs `Employee`, `LeaveRequest` with `approvalSteps`, `AttendanceDay`, `LeaveBalance` with a derived `available`.
+- [x] Enums: Role, EmploymentStatus, EmploymentType, AttendanceStatus, LeaveStatus, LeaveSession, ApprovalStepStatus, NotificationType, AuditAction.
+- [x] `permissions/`: the permission list and role → permission matrix from doc 07, plus `can(user, permission)`.
+- [x] `rules/leave/count-leave-days.ts`: full and half days, excluding weekends and holidays per policy.
+- [x] `rules/leave/overlap.ts`: half-day slot model (doc 04 §3).
+- [x] `rules/leave/balance.ts`: available, reserve, release, deduct and restore, as pure functions returning new values plus ledger entries.
+- [x] `rules/leave/workflow.ts`: state machine with `submit`, `approveStep`, `reject` and `cancel`, and no self-approval.
+- [x] `rules/attendance/`: derive `workDate` from an instant and a time zone, and `evaluateDay` (late, early, worked minutes, missing check-out).
+- [x] Table-driven unit tests for every rule. Include half-day edge cases, a holiday inside a range, and DST and midnight cases.
 
 **Done when**
 
-- [ ] `pnpm --filter @hrms/domain test` passes with at least 95% coverage on `rules/`.
+- [x] `pnpm --filter @hrms/domain test` passes with at least 95% coverage on `rules/`.
+
+**Notes (deviations)**
+
+- `IsoDate`, `IsoInstant`, `IsoMonth`, `LocalTime` and `TimeZone` are plain `string` aliases. Only entity IDs are branded, with `asXId()` casts.
+- Date and time-zone helpers live in `@hrms/shared-utils`, which domain depends on.
+- Workflow: each actor makes one decision per request, so an admin who overrides step 1 cannot also approve step 2. If every step would be skipped, an `ORG_ADMIN` step is appended. Minimum notice is enforced only when `minNoticeDays > 0`.
+- `CompanySettings` adds `weekStartsOn` and a derived `workweek`. The models also include the dashboard and report row types.
+- The `test` script runs with coverage. Thresholds are 95% on `src/rules/**`; current coverage is 100% of statements and 98.6% of branches.
 
 ---
 
@@ -183,16 +191,39 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
-- [ ] Define every service interface from doc 11 §4. The method list must cover every page in doc 08. Use the endpoint catalogue in doc 05 §3 as the checklist.
-- [ ] Add `AppError` (`kind`, `code`, `message`, `fieldErrors`, `correlationId`) and the error-code constants (same codes as doc 05).
-- [ ] Add `Page<T>`, `ListQuery` (`page`, `size`, `sort`, `filters`) and `CursorPage<T>`.
-- [ ] Add the `StorageDriver` interface (`get`, `set`, `remove`; async).
-- [ ] Add `createServices({ mode, config, storage })`, which uses async loaders and dynamic `import()` per mode.
-- [ ] Start the `testing/conformance/` kit with a `defineConformanceSuite(name, makeServices)` helper. Suites per service are added as features land.
+- [x] Define every service interface from doc 11 §4. The method list must cover every page in doc 08. Use the endpoint catalogue in doc 05 §3 as the checklist.
+- [x] Add `AppError` (`kind`, `code`, `message`, `fieldErrors`, `correlationId`) and the error-code constants (same codes as doc 05).
+- [x] Add `Page<T>`, `ListQuery` (`page`, `size`, `sort`, `filters`) and `CursorPage<T>`.
+- [x] Add the `StorageDriver` interface (`get`, `set`, `remove`; async).
+- [x] Add `createServices({ mode, config, storage })`, which uses async loaders and dynamic `import()` per mode.
+- [x] Start the `testing/conformance/` kit with a `defineConformanceSuite(name, makeServices)` helper. Suites per service are added as features land.
 
 **Done when**
 
-- [ ] The package compiles with zero implementation code, and `createServices` throws a clear error for an unregistered mode.
+- [x] The package compiles with zero implementation code, and `createServices` throws a clear error for an unregistered mode.
+
+**Notes (deviations)**
+
+- Adapters are injected via `loaders: { demo?: () => import(...), live?: ... }` instead of hard-coded `import()`s, so data-access does not depend on any adapter. A mode missing from `config.dataModes`, or with no loader, throws `AppError('server', 'MODE_NOT_AVAILABLE')`.
+- Input conventions:
+  - Optional data fields are required `T | null`.
+  - Query and filter objects use `?:`.
+  - Every update carries `version`.
+  - Filters are typed fields on each `*ListQuery` rather than a generic `filters` bag.
+- `holidays.list` and `schedules.list` return arrays, not pages. `attendance.team` and `attendance.organization` return an `AttendanceBoard` (a page plus the date and counts).
+- Extra methods beyond doc 05:
+  - `employees`: `listAll`, `activate`
+  - `attendance`: `employeeHistory`
+  - `leave`: `employeeRequests`, `balanceLedger`, `adjustBalance`
+  - `approvals`: `pendingCount`, `context`
+  - `holidays`: `range`, `get`
+  - `schedules`: `assignments`
+  - `audit`: `get`
+  - `settings`: `getApprovalPolicy`
+  - `corrections`: `cancel`
+- `system.getDataMode()` is synchronous.
+- `ERROR_CODES` adds the domain codes and the mode and transport codes: `NETWORK_ERROR`, `TIMEOUT`, `NOT_IMPLEMENTED_IN_DEMO`, `MODE_NOT_AVAILABLE`, and others.
+- The `vitest` peer dependency is optional. Only `@hrms/data-access/testing` needs it.
 
 ---
 
