@@ -18,6 +18,20 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
+/* Other jsdom gaps that Radix primitives (menus, popovers, scroll areas) and cmdk rely on. */
+const noop = (): void => undefined;
+
+class ResizeObserverStub {
+  observe = noop;
+  unobserve = noop;
+  disconnect = noop;
+}
+
+globalThis.ResizeObserver = ResizeObserverStub;
+Element.prototype.scrollIntoView = noop;
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = noop;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
