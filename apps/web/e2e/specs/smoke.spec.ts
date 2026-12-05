@@ -15,9 +15,23 @@ test.describe('smoke', () => {
     await expect(page.getByText('Coming in B23')).toBeVisible();
   });
 
+  test('workspace shell renders the landmarks and the active nav item', async ({ page }) => {
+    await page.goto('/dashboard');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+  });
+
   test('theme choice persists across reloads', async ({ page }) => {
     await page.goto('/dashboard');
-    await page.getByRole('button', { name: 'Dark theme' }).first().click();
+    // The topbar theme switcher is a menu (the public pages keep the segmented control).
+    await page.getByRole('banner').getByRole('button', { name: 'Theme', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Dark theme' }).click();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);

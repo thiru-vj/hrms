@@ -1,9 +1,21 @@
 'use client';
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  IconButton,
+  cn,
+} from '@hrms/ui-web';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useSyncExternalStore } from 'react';
+import { THEMES } from '@/providers/ThemeProvider';
 import type { ThemePreference } from '@/providers/ThemeProvider';
 
 const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
@@ -11,6 +23,9 @@ const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
   { value: 'dark', label: 'Dark', icon: Moon },
   { value: 'system', label: 'System', icon: Monitor },
 ];
+
+const isThemePreference = (value: string): value is ThemePreference =>
+  (THEMES as readonly string[]).includes(value);
 
 const noopSubscribe = () => () => undefined;
 
@@ -23,41 +38,100 @@ function useHydrated(): boolean {
   );
 }
 
-/**
- * TEMP: plain segmented control. TODO(post-merge): rebuild with @hrms/ui-web
- * (ToggleGroup / DropdownMenu) when the AppShell is wired.
- */
-export function ThemeToggle() {
+/** The stored preference once hydrated (`undefined` before), and its setter. */
+function useThemePreference() {
   const { theme, setTheme } = useTheme();
   const hydrated = useHydrated();
-  const active = hydrated ? (theme ?? 'system') : undefined;
+  const preference: ThemePreference | undefined = hydrated
+    ? theme !== undefined && isThemePreference(theme)
+      ? theme
+      : 'system'
+    : undefined;
+  return { preference, setTheme };
+}
+
+/**
+ * Light / dark / system radio items for a DropdownMenu (the topbar menu and the user
+ * menu's theme submenu). Each item is named "<Label> theme".
+ */
+export function ThemeRadioItems() {
+  const { preference, setTheme } = useThemePreference();
+
+  return (
+    <DropdownMenuRadioGroup
+      value={preference ?? ''}
+      onValueChange={(value) => {
+        if (isThemePreference(value)) setTheme(value);
+      }}
+    >
+      {OPTIONS.map(({ value, label, icon: Icon }) => (
+        <DropdownMenuRadioItem key={value} value={value} aria-label={`${label} theme`}>
+          <Icon aria-hidden className="text-muted-foreground" />
+          {label}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+}
+
+export interface ThemeToggleProps {
+  /**
+   * `segmented` (default): three always-visible buttons, used on the public pages.
+   * `menu`: one icon button opening a DropdownMenu, used in the topbar.
+   */
+  variant?: 'segmented' | 'menu';
+  className?: string;
+}
+
+/** Light / dark / system switcher (next-themes, persisted, no flash). */
+export function ThemeToggle({ variant = 'segmented', className }: ThemeToggleProps) {
+  const { preference, setTheme } = useThemePreference();
+
+  if (variant === 'menu') {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton aria-label="Theme" className={className}>
+            {/* CSS picks the icon, so the server render and hydration agree. */}
+            <Sun aria-hidden className="dark:hidden" />
+            <Moon aria-hidden className="hidden dark:block" />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-40">
+          <DropdownMenuLabel>Theme</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <ThemeRadioItems />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <div
       role="group"
       aria-label="Color theme"
-      className="border-border bg-surface inline-flex items-center gap-0.5 rounded-md border p-0.5"
+      className={cn(
+        'border-border bg-surface inline-flex items-center gap-0.5 rounded-md border p-0.5',
+        className,
+      )}
     >
       {OPTIONS.map(({ value, label, icon: Icon }) => {
-        const pressed = active === value;
+        const pressed = preference === value;
         return (
-          <button
+          <IconButton
             key={value}
-            type="button"
+            size="sm"
+            variant={pressed ? 'primary' : 'ghost'}
             title={`${label} theme`}
             aria-label={`${label} theme`}
             aria-pressed={pressed}
             onClick={() => {
               setTheme(value);
             }}
-            className={`focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none ${
-              pressed
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={cn('size-7 shadow-none', !pressed && 'text-muted-foreground')}
           >
-            <Icon aria-hidden className="size-4" />
-          </button>
+            <Icon aria-hidden />
+          </IconButton>
         );
       })}
     </div>
