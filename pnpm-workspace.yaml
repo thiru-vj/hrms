@@ -6,6 +6,12 @@ packages:
   # Node-based backends join the workspace; Java/Python backends keep their own build tools.
   - backends/node-*
 
+# Force one @types/node across the graph. Without this, packages that don't list it get
+# pnpm's auto-installed latest as vitest's peer, creating several vitest instances, and
+# matcher type augmentation (@testing-library/jest-dom/vitest) stops applying.
+overrides:
+  '@types/node': ^24.19.4
+
 # Single source of truth for shared dependency versions.
 # Packages reference these with "catalog:" instead of repeating version ranges.
 catalog:
