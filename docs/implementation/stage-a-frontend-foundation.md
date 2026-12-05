@@ -194,8 +194,7 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 - Extra methods beyond doc 05:
   - `employees`: `listAll`, `activate`
   - `attendance`: `employeeHistory`
-  - `leave`: `employeeRequests`
-  - `leaveAdmin`: `balanceLedger`, `adjustBalance`
+  - `leave`: `employeeRequests`, `balanceLedger`, `adjustBalance`
   - `approvals`: `pendingCount`, `context`
   - `holidays`: `range`, `get`
   - `schedules`: `assignments`
