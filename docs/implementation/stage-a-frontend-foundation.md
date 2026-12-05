@@ -30,7 +30,7 @@ apps/mobile/README.md  integrations/mcp-server/README.md  backends/README.md
 - [x] Create the strict TS base (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`).
 - [x] Create ESLint flat-config presets, including the boundary rules from doc 02 §3. Verified with a throwaway package: violations are caught and the composition root is exempt.
 - [x] Set up Prettier with the Tailwind plugin, and Husky + lint-staged + commitlint (conventional commits).
-- [ ] `git init` (done), then make the first commit. **This waits on git identity:** set `user.name` / `user.email` first.
+- [x] `git init`, then make the first commit (done on branch `feat/frontend`).
 
 **Done when**
 
@@ -356,7 +356,7 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 - [x] `query/`: `createQueryClient()`, with retry rules (never retry 4xx) and global `AppError` handling (`unauthenticated` → logout). Add a key factory that prefixes keys with the mode.
 - [x] `permissions/`: `usePermission(perm)` and `<Can permission>`.
 - [x] Mode switch action: logout, then `queryClient.clear()`, rebuild the services, and set the mode.
-- [ ] Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.
+- [ ] ~~Wire `apps/web/src/lib/services.ts` (composition root) and `providers/ServicesBridge.tsx`.~~ **Moved to B10** (the first task there), because it touches `apps/web`, which the shell agent was editing in parallel.
 
 **Done when**
 
@@ -383,6 +383,12 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
+- [ ] **(Moved from B09) Wire the web app to app-core.**
+  - `apps/web/src/lib/services.ts` is the composition root and the only file allowed to import adapters. It maps `demo` to a dynamic `import('@hrms/adapter-mock')` (`mockAdapterLoader`, latency from env) and `live` to a "not configured" error until Stage C.
+  - `apps/web/src/lib/storage.ts` is a localStorage `StorageDriver`.
+  - `providers/ServicesBridge.tsx`: `<QueryClientProvider client={createQueryClient()}><ServicesProvider createServicesForMode storage initialMode availableModes><ServicesGate>…`. Replace the local QueryProvider/query client and resolve the `TODO(B09)` markers (`RootProviders`, `AppShell` `canSee` + mode, `ModeBadge`, `DemoModeBanner`, the `DataMode` type in `env.ts`, the `Permission` type in `navigation.ts`).
+  - Read `?demoFault=` with `parseDemoFault` and call `getMockAdapterHandle(services)?.setFault(...)`.
+  - See `packages/app-core/README.md`.
 - [ ] `LoginScreen` has a segmented **ModeSelector**: `Demo | Live`. Only the modes allowed by `NEXT_PUBLIC_DATA_MODES` are shown, and the default comes from config or the last choice.
 - [ ] **Demo**: `DemoPersonaPicker` shows three cards (role, name, what you can try). Clicking a card logs in. Include a small "Data stays in your browser" note.
 - [ ] **Live**: `LiveLoginForm` (workspace, email, password) with Zod validation. Until Stage C it shows "Live backend not configured" when no API URL is set.
