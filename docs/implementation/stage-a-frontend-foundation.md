@@ -127,20 +127,24 @@ Also create `packages/ui-web/src/lib/cn.ts` and `packages/ui-web/src/styles/base
 
 **Tasks**
 
+> **Status:** the app skeleton (everything that does not depend on `@hrms/ui-web` / `@hrms/ui-tokens`) is done. Importing the ui-web styles, the AppShell and the design-system component gallery are **deferred to the shell wiring after the B02/B03 merge**; until then `globals.css` holds a marked `TEMP` token subset and `(workspace)/layout.tsx` a temporary frame.
+
 - [ ] Next.js App Router + TypeScript + Tailwind v4. Import `@hrms/ui-web` styles and `@hrms/ui-tokens` CSS.
-- [ ] Theme provider (`next-themes`: light, dark and system, persisted, no flash).
-- [ ] `config/env.ts`: Zod-parse `NEXT_PUBLIC_DATA_MODES`, `NEXT_PUBLIC_DEFAULT_MODE`, `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_PROFILE` and `NEXT_PUBLIC_DEMO_LATENCY_MS`.
-- [ ] AppShell:
+  - [x] Next.js 16 App Router + TypeScript (strict, typed routes) + Tailwind v4 via `@tailwindcss/postcss`; fonts via `next/font`.
+  - [ ] Import `@hrms/ui-web/styles.css` (deferred: placeholder comment + `TEMP` block in `globals.css`).
+- [x] Theme provider (`next-themes`: light, dark and system, persisted, no flash).
+- [x] `config/env.ts`: Zod-parse `NEXT_PUBLIC_DATA_MODES`, `NEXT_PUBLIC_DEFAULT_MODE`, `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_PROFILE` and `NEXT_PUBLIC_DEMO_LATENCY_MS`.
+- [ ] AppShell (deferred to the shell wiring after the ui-web merge; a temporary frame with an unfiltered nav and a theme toggle is in place):
   - collapsible sidebar, which becomes a sheet on mobile
   - topbar with theme toggle and user menu placeholder
   - breadcrumbs
-- [ ] `shell/navigation.ts`: nav items, each with a `requiredPermission`. Filtering is wired in B09.
-- [ ] `not-found`, `error`, `global-error` pages.
+- [x] `shell/navigation.ts`: nav items, each with a `requiredPermission`. Filtering is wired in B09.
+- [x] `not-found`, `error`, `global-error` pages (plus `/forbidden` for 403 and a workspace `loading`).
 
 **Done when**
 
-- [ ] `pnpm dev` shows the shell with every nav route reachable (placeholder content).
-- [ ] The design-system page shows all components, and theme switching persists across reloads.
+- [ ] `pnpm dev` shows the shell with every nav route reachable (placeholder content). _(Every nav route is reachable from the temporary frame; the real shell comes with the ui-web wiring.)_
+- [ ] The design-system page shows all components, and theme switching persists across reloads. _(Theme persistence works and is covered by the e2e smoke test; the component gallery waits for ui-web.)_
 
 ---
 
