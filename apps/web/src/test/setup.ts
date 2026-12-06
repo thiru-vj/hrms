@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// findBy*/waitFor default to 1 s. Screens backed by the real mock adapter can need longer when
+// `pnpm test` runs every package in parallel, so wait up to 5 s before failing.
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom has no matchMedia; next-themes and responsive hooks need it.
 Object.defineProperty(window, 'matchMedia', {

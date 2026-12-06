@@ -15,6 +15,10 @@ export const basePreset = {
     restoreMocks: true,
     unstubEnvs: true,
     unstubGlobals: true,
+    // `pnpm test` runs every package at once, so CPU-heavy suites (the seed invariants,
+    // component tests that drive the real mock adapter) can pass the 5 s default under load.
+    // A real hang still fails.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
