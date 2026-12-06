@@ -25,7 +25,7 @@ flowchart LR
 
 **Status:** **Stages A and B are feature-complete (B01–B27).** Every demo service is implemented; no `todo()` stubs are left. **Next: B28 (frontend hardening), then Stage C (B29–B30).**
 
-**Branch:** all work is on local branch **`feat/frontend`** (not pushed). `main` still holds only the first `.gitignore` commit. Push or merge `feat/frontend` when you're ready.
+**Branch:** the finished work (B01–B27) is on **`feat/frontend`**, and it moves to **`dev`** for continued development. See [development-workflow.md](../development-workflow.md) §2 for the one-time merge and push steps, and §3 for the per-batch flow.
 
 **What works now**
 
