@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useAllDepartments,
   useCurrentUser,
   useOrganizationAttendance,
   useTeamAttendance,
@@ -220,18 +221,18 @@ export function AttendanceBoardPage({ scope }: AttendanceBoardPageProps) {
     { enabled: ready && isOrg },
   );
   const board = isOrg ? orgQuery : teamQuery;
-  // Department options: every department on the unfiltered org board (≤ 100 people in v1).
-  // TODO(B15): use the departments list once that service is merged.
-  const allOrg = useOrganizationAttendance({ date, size: 100 }, { enabled: ready && isOrg });
-  const departmentOptions = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const row of allOrg.data?.items ?? []) {
-      if (row.department) seen.set(row.department.id, row.department.name);
-    }
-    return [...seen]
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [allOrg.data]);
+  // Department options: every department (inactive ones too, for past dates), admin only.
+  const departments = useAllDepartments();
+  const departmentOptions = useMemo(
+    () =>
+      isOrg
+        ? (departments.data ?? []).map((d) => ({
+            value: d.id,
+            label: d.status === 'ACTIVE' ? d.name : `${d.name} (inactive)`,
+          }))
+        : [],
+    [departments.data, isOrg],
+  );
 
   const columns = useMemo(() => buildColumns(timeZone, isOrg), [timeZone, isOrg]);
   const title = isOrg ? 'Organization attendance' : 'Team attendance';

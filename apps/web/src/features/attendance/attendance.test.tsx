@@ -5,7 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { navigationState, resetNavigation } from '@/test/next-navigation-mock';
+import { navigationState, resetNavigation, router } from '@/test/next-navigation-mock';
 import { renderWithServices } from '@/test/services-harness';
 import { AttendanceBoardPage } from './components/AttendanceBoardPage';
 import { CorrectionsPage } from './components/CorrectionsPage';
@@ -88,6 +88,24 @@ describe('AttendanceBoardPage (B19)', () => {
     const table = await screen.findByRole('table', { name: /Organization attendance/ });
     expect(await within(table).findByText('Morgan Hale')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All · 7' })).toBeInTheDocument();
+  });
+
+  it('admin filters the organization board by a department from the departments list', async () => {
+    const user = userEvent.setup();
+    await renderAs('admin', <AttendanceBoardPage scope="org" />, '/attendance/organization');
+    const table = await screen.findByRole('table', { name: /Organization attendance/ });
+    expect(await within(table).findByText('Morgan Hale')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: 'Department' }));
+    // Every department is offered, including ones nobody on the board belongs to.
+    expect(await screen.findByRole('option', { name: 'Human Resources' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Engineering' })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Finance' }));
+
+    expect(router.replace).toHaveBeenLastCalledWith(
+      expect.stringContaining('departmentId=dep-fin'),
+      expect.anything(),
+    );
   });
 
   it('filters by status from the URL', async () => {
