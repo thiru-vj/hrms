@@ -1,13 +1,12 @@
+import { asEmployeeId } from '@hrms/domain';
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { EditEmployeePage } from '@/features/employees';
 
 export const metadata: Metadata = { title: 'Edit employee' };
 
-export default async function EditEmployeePage({
+export default async function EditEmployeeRoute({
   params,
 }: PageProps<'/employees/[employeeId]/edit'>) {
   const { employeeId } = await params;
-  return (
-    <PlaceholderPage title="Edit employee" description={`employeeId: ${employeeId}`} batch="B14" />
-  );
+  return <EditEmployeePage employeeId={asEmployeeId(decodeURIComponent(employeeId))} />;
 }
