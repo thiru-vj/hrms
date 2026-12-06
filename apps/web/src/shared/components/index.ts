@@ -1,5 +1,4 @@
 /** Shared page primitives (B11). Import from `@/shared/components`. */
-export { AuthPlaceholder, type AuthPlaceholderProps } from './AuthPlaceholder';
 export { ChartCard, type ChartCardProps } from './ChartCard';
 export { ComingSoon, type ComingSoonProps } from './ComingSoon';
 export { ConfirmDialog, type ConfirmDialogProps, type ConfirmReasonOptions } from './ConfirmDialog';
