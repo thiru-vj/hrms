@@ -470,6 +470,33 @@ The REST implementation of these methods comes in Stage C (B30).
 - Report catalogue → filters → preview table → export button.
 - The Manager is scoped to their team.
 
+**Tasks**
+
+- [x] Mock `reports.run` for all six types, computed from the DB tables with the attendance read model (`attendance.support.ts` `dayView`, `monthSummary`) and the stored leave balances. Paged and sortable by any row key (`listItems`).
+- [x] Mock `reports.summary` (new port method): chart totals over every matching row.
+- [x] Mock `reports.exportCsv`: every filtered row in the default order, built with `shared-utils/toCsv` (UTF-8 BOM, CRLF, quoting, `escapeFormulas`). The filename is `<type>_<period>.csv`, e.g. `attendance_2026-12-01_2026-12-31.csv`, `attendance-monthly_2026-12.csv`, `leave-utilization_2026.csv`. Each export writes a `REPORT_EXPORTED` audit entry (filters, scope and row count).
+- [x] Scope: `report:read:any` → organization, `report:read:team` → direct reports, otherwise `forbidden`. The departments report is organization-only (also guarded on `/reports/departments`).
+- [x] app-core: `useReport`, `useReportSummary`, `useExportReport` (invalidates the audit feed).
+- [x] `/reports`: catalogue cards filtered by permission. `/reports/[type]`: report picker, per-type filters in the URL (date range, month, leave year, department, employee, leave type, status…), a summary bar chart (Recharts in `ChartCard`, `--chart-1`), the DataTable preview and an "Export CSV" button with a pending state. Unknown types are a 404.
+
+**Done when**
+
+- [x] Each report's figures match a fixture with known values (`reports.mock.test.ts`, `createReportsFixture`).
+- [x] Manager sees only direct reports; admin sees the organization; staff gets 403 / `forbidden` (mock, conformance and component tests).
+- [x] The CSV has headers, escapes commas / quotes / line breaks, neutralizes formulas, and holds every filtered row, not just the visible page (mock and component tests).
+- [x] Export downloads a file with a sensible name and is audited (component test mocks `URL.createObjectURL`).
+
+**Notes (deviations)**
+
+- `exportCsv` returns the platform-neutral `CsvExport` (`{ filename, mimeType, content }`) from the B06 port, not a `Blob`; the web app turns it into a download (`features/reports/lib/download.ts`).
+- **New port method** `reports.summary(type, filters) → ReportSummary` (`GET /reports/{type}/summary`), so the chart covers the whole filtered result instead of one page. Stage C must add it to the OpenAPI contract and the REST adapter.
+- **Domain:** appended `AuditAction.REPORT_EXPORTED` and `AuditEntityType.REPORT` (no export action existed). The audit UI labels them automatically; `notificationHref` got a `REPORT` case to stay exhaustive.
+- `monthSummary` in `attendance.mock.ts` is now exported (no behaviour change) so monthly and department attendance rates use exactly the attendance page's numbers.
+- Daily attendance rows stop at today (future days have no status). Availability includes future days (it is for planning). The department `attendanceRate` covers the reference date's month up to today.
+- Managers' scope is their direct reports, as on the team attendance board; their own row is not included.
+- The employee filter lists the first 100 visible employees (same limit as the employee form's manager picker). The leave year picker uses calendar years.
+- `recharts` (already in the catalog) is now a dependency of `apps/web`.
+
 ---
 
 ## B25 — Notifications · M
