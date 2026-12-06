@@ -62,8 +62,16 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] Edits persist across reloads in demo mode.
-- [ ] Non-allow-listed fields are not editable, and the mock rejects them.
+- [x] Edits persist across reloads in demo mode.
+- [x] Non-allow-listed fields are not editable, and the mock rejects them.
+
+**Notes (deviations)**
+
+- Also implemented `me.getProfile` (the full own `Employee`). `updateProfile` rejects any key outside `SELF_EDITABLE_EMPLOYEE_FIELDS` + `version` with `VALIDATION_ERROR` on that field, validates the values (phone, email, address, emergency contact) and checks `version`. Audit `PROFILE_UPDATED`.
+- `changePassword`: demo users have no stored password, so any non-empty current password is accepted. The policy is checked (12–128 characters, different from the current one), `PASSWORD_CHANGED` is audited (no secrets) and the user is notified. The Security tab says this in demo mode.
+- `revokeSession` refuses the current session (`VALIDATION_ERROR`: use Log out). Another user's session or an unknown id is `not_found`. Audit `SESSION_REVOKED`.
+- The tab lives in the URL (`?tab=edit|security`). Address and emergency contact are optional groups: all blank → `null`, any value → the whole group is validated.
+- Hooks: `useMyProfile`, `useMySessions`, `useUpdateProfile`, `useChangePassword`, `useRevokeSession`.
 
 ---
 
@@ -88,7 +96,15 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] The Manager persona only ever sees their team, even with a hand-edited URL.
+- [x] The Manager persona only ever sees their team, even with a hand-edited URL.
+
+**Notes (deviations)**
+
+- **New port method `employees.lookups()`** → `{ departments, designations, schedules }` (active refs, sorted by name), needing `employee:read:team`. The directory filters and the employee form use it, so they don't depend on the departments, designations and schedules services (other batches). Stage C must add `GET /employees/lookups`, or switch the UI to those services.
+- The mock requires `employee:read:team` (Staff → `forbidden`). `employee:read:any` gives the whole org; otherwise the actor's direct reports. Filters run inside that scope, so `?departmentId=` or `managerId` can't widen it. Search covers name, code and work email. The default sort is last name, then first name; `employeeCode` sorts numerically.
+- The data-access paging conformance suite now runs against `employees.list`, plus AppError probes (staff list, out-of-scope get, a non-allow-listed profile field), in `adapter-mock/src/conformance.test.ts`.
+- `adapter.test.ts` lists the implemented `me` and `employees` methods. Its `checked > 90` guard became `> 0`, because the count shrinks with every Stage B batch.
+- Row actions: View, Edit, Deactivate / Reactivate (by permission and status). Managers don't see the Manager column by default.
 
 ---
 
@@ -113,9 +129,19 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] Creating an employee generates the next `EMP-xxxxx` code.
-- [ ] Deactivating asks for confirmation and an exit date.
-- [ ] A stale edit shows a conflict message with a reload option.
+- [x] Creating an employee generates the next `EMP-xxxxx` code.
+- [x] Deactivating asks for confirmation and an exit date.
+- [x] A stale edit shows a conflict message with a reload option.
+
+**Notes (deviations)**
+
+- Create and edit are full pages (`/employees/new`, `/employees/[id]/edit`), not drawers. Edit saves `update`, then calls `assignManager` / `assignRoles` only when those changed (each with the new version). The work schedule is chosen on create only; re-assignment belongs to `schedules.assign`.
+- Create: the code is the next one after the highest existing `EMP-` code (the `employeeCode` sequence is kept in step). It also creates a `PENDING_ACTIVATION` user account and, when a schedule is chosen, a schedule assignment. It audits `EMPLOYEE_CREATED` and notifies the manager (`EMPLOYEE_ONBOARDED`). A duplicate work email (any case, across employees and users) → `EMAIL_ALREADY_EXISTS` on `workEmail`, shown on the field. Managers must be ACTIVE or ON_NOTICE (`EMPLOYEE_INACTIVE`).
+- Update also syncs the user's email and display name, and the `manager` refs held by direct reports. Department heads and the department / designation counts are **not** updated (group B owns those tables).
+- Lifecycle: deactivate takes a status (ON_NOTICE / INACTIVE / TERMINATED), an exit date and a required reason (recorded in the audit `changes`). INACTIVE and TERMINATED disable the user and revoke their sessions. Nobody can deactivate themselves. Activate clears the exit date and re-enables the user. A wrong state → `INVALID_STATE_TRANSITION`. Both actions use `employee:deactivate`.
+- `assignManager` checks for cycles with the domain rule (error on `managerId`) and notifies the new manager. `assignRoles` needs `user:assign-roles` and updates the user too; an admin can't drop their own ADMIN role.
+- Detail tabs: Overview, Job, Reporting line (manager plus paged direct reports via `employees.team`), Attendance, Leave. The last two link to the attendance and leave pages until per-employee views exist. The tab lives in `?tab=`.
+- Hooks: `useEmployees`, `useEmployee`, `useEmployeeTeam`, `useEmployeeLookups`, `useCreateEmployee`, `useUpdateEmployee`, `useActivateEmployee`, `useDeactivateEmployee`, `useAssignManager`, `useAssignRoles`. They all invalidate `employeeKeys.all` and `meKeys.all`.
 
 ---
 
