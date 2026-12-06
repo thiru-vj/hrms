@@ -96,6 +96,7 @@ export function createDashboardService(ctx: MockContext): DashboardService {
         const counts = countRows(rowsOn(employees, date));
         return {
           date,
+          // Half days attended count as present in the trend (the KPI tiles follow the board chips).
           present: counts.present + counts.halfDay,
           late: counts.late,
           absent: counts.absent,
@@ -172,7 +173,7 @@ export function createDashboardService(ctx: MockContext): DashboardService {
         generatedAt: ctx.clock.nowIso(),
         kpis: {
           teamSize: teamToday.total,
-          present: teamToday.present + teamToday.halfDay,
+          present: teamToday.present,
           absent: teamToday.absent,
           onLeave: teamToday.onLeave,
           late: teamToday.late,
@@ -303,7 +304,7 @@ export function createDashboardService(ctx: MockContext): DashboardService {
           inactiveEmployees: count(['INACTIVE', 'TERMINATED']),
           joinersThisMonth: employees.filter((e) => inMonth(e.dateOfJoining)).length,
           leaversThisMonth: employees.filter((e) => inMonth(e.dateOfExit)).length,
-          presentToday: todayCounts.present + todayCounts.halfDay,
+          presentToday: todayCounts.present,
           absentToday: todayCounts.absent,
           onLeaveToday: todayCounts.onLeave,
           pendingLeave,
