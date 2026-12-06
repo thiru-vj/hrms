@@ -15,6 +15,8 @@ export {
   FIXTURE_TODAY,
   createFixtureDataset,
 } from './fixture';
+// Group B (B15–B17)
+export { FIXTURE_ORG_IDS, fixtureOrgExtras } from './fixture';
 
 export interface TestMockAdapter extends MockAdapterHandle {
   storage: MemoryStorageDriver;

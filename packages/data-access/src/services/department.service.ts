@@ -2,6 +2,7 @@ import type {
   Department,
   DepartmentId,
   EmployeeId,
+  EmployeeRef,
   EmployeeSummary,
   EmploymentStatus,
   RecordStatus,
@@ -54,4 +55,16 @@ export interface DepartmentService {
   assignHead(id: DepartmentId, input: AssignHeadInput): Promise<Department>;
   /** `GET /departments/{id}/employees`. */
   listMembers(id: DepartmentId, query: DepartmentMembersQuery): Promise<Page<EmployeeSummary>>;
+  /**
+   * Active employees eligible as department head, for the head picker (needs
+   * `department:manage`). Matches name, employee code or work email; sorted by name.
+   * Kept on this port so the picker does not depend on the employee directory.
+   */
+  headCandidates(query?: HeadCandidatesQuery): Promise<EmployeeRef[]>;
+}
+
+export interface HeadCandidatesQuery {
+  q?: string;
+  /** Default 20, at most 100. */
+  limit?: number;
 }

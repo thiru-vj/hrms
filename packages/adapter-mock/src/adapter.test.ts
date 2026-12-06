@@ -170,6 +170,22 @@ describe('engine wrapper', () => {
       ],
       me: ['get'],
       system: ['getDataMode', 'resetDemoData'],
+      // Group B (B15–B17)
+      departments: [
+        'list',
+        'listAll',
+        'get',
+        'create',
+        'update',
+        'deactivate',
+        'activate',
+        'assignHead',
+        'listMembers',
+        'headCandidates',
+      ],
+      designations: ['list', 'listAll', 'get', 'create', 'update', 'deactivate', 'activate'],
+      holidays: ['list', 'range', 'get', 'create', 'update', 'delete'],
+      schedules: ['list', 'get', 'create', 'update', 'assign', 'assignments'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
@@ -185,7 +201,8 @@ describe('engine wrapper', () => {
         checked += 1;
       }
     }
-    expect(checked).toBeGreaterThan(90);
+    // Shrinks as Stage B features land (was > 90 before B12).
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('registers a factory for every service key', () => {
