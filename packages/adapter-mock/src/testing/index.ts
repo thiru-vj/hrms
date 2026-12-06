@@ -23,6 +23,8 @@ export {
 } from './attendance-fixture';
 // Group D (leave): opt-in leave types, policies, balances and a holiday.
 export { FIXTURE_LEAVE_IDS, FIXTURE_LEAVE_YEAR, createLeaveFixture } from './leave-fixture';
+// Group F (dashboards, B23)
+export { createDashboardsFixture } from './dashboards-fixture';
 // Group B (B15–B17)
 export { FIXTURE_ORG_IDS, fixtureOrgExtras } from './fixture';
 
