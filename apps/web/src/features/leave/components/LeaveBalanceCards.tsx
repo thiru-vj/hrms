@@ -1,7 +1,9 @@
 'use client';
 
-import { useMyLeaveBalances } from '@hrms/app-core';
-import type { LeaveBalance } from '@hrms/domain';
+import { useEmployeeLeaveBalances, useMyLeaveBalances } from '@hrms/app-core';
+import type { AppError } from '@hrms/data-access';
+import type { EmployeeId, LeaveBalance } from '@hrms/domain';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, Progress, Skeleton } from '@hrms/ui-web';
 import { CalendarOff } from 'lucide-react';
 import { EmptyState, QueryBoundary } from '@/shared/components';
@@ -53,9 +55,25 @@ function BalanceCard({ balance }: { balance: LeaveBalance }) {
   );
 }
 
-/** My balances for the current leave year (LeaveBalanceCards, doc 08). */
-export function LeaveBalanceCards() {
-  const query = useMyLeaveBalances();
+export interface LeaveBalanceCardsProps {
+  /** Show this employee's balances (manager: team; admin: anyone). Default: the signed-in user. */
+  employeeId?: EmployeeId;
+}
+
+/** Balances for the current leave year (LeaveBalanceCards, doc 08): mine or an employee's. */
+export function LeaveBalanceCards({ employeeId }: LeaveBalanceCardsProps = {}) {
+  return employeeId ? <EmployeeBalances employeeId={employeeId} /> : <MyBalances />;
+}
+
+function MyBalances() {
+  return <BalanceSection query={useMyLeaveBalances()} />;
+}
+
+function EmployeeBalances({ employeeId }: { employeeId: EmployeeId }) {
+  return <BalanceSection query={useEmployeeLeaveBalances(employeeId)} />;
+}
+
+function BalanceSection({ query }: { query: UseQueryResult<LeaveBalance[], AppError> }) {
   return (
     <section aria-labelledby="leave-balances-heading" className="space-y-3">
       <h2 id="leave-balances-heading" className="text-foreground text-lg font-semibold">
@@ -76,7 +94,7 @@ export function LeaveBalanceCards() {
           <EmptyState
             icon={CalendarOff}
             title="No leave balances yet"
-            description="Balances appear once a leave policy applies to you."
+            description="Balances appear once a leave policy applies."
             bordered
           />
         }
