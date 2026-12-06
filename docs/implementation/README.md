@@ -23,7 +23,7 @@ flowchart LR
 
 ## ▶ Where to continue (handoff, 2026-12-06)
 
-**Status:** Stage A is done up to **B09**. **B10 is next**, then B11.
+**Status:** **Stage A is complete (B01–B10)** and **B11** is done. **Stage B features are next, starting at B12.**
 
 **Branch:** all work is on local branch **`feat/frontend`** (not pushed). `main` still holds only the first `.gitignore` commit. Push or merge `feat/frontend` when you're ready.
 
@@ -31,31 +31,58 @@ flowchart LR
 
 ```bash
 pnpm install
-pnpm check                      # lint + typecheck + test (34 tasks) + format check: all green
+pnpm check                      # lint + typecheck + test + format check: all green
 pnpm --filter web dev           # http://localhost:3000
 ```
 
-- `localhost:3000` shows the full app shell: sidebar, topbar, ⌘K palette, theme switch and breadcrumbs. Every route exists as a "Coming in BNN" placeholder.
-- `/_dev/design-system` shows every UI component and token, in light and dark.
-- Login is still a placeholder (B10), so there is no session yet and nav filtering is off.
-- The demo backend (`@hrms/adapter-mock`) already boots on the generated dataset, and personas can log in (tested in `packages/adapter-mock/src/real-dataset.test.ts`). It just isn't wired into the web app yet; that is the first task of B10.
+- **Login works in Demo mode.** `/login` shows the Demo / Live selector. Demo shows three persona cards; clicking one signs in. Live validates the form and then explains that the live backend isn't configured yet (Stage C).
+- **Signed-in shell:**
+  - The sidebar is filtered by the persona's permissions. Staff sees no Employees or Audit.
+  - Opening an admin URL as Staff shows the 403 screen.
+  - Reloading keeps the session.
+  - The user menu has Switch mode, Reset demo data and Log out.
+  - The demo banner and mode badge are shown.
+- **Pages:** every page is still a "Coming in BNN" placeholder, which the feature batches replace.
+- **Design system:** `/_dev/design-system` shows every UI component, the page primitives (DataTable, FilterBar, StatCard, ErrorState, ConfirmDialog, FormDrawer …) and the tokens, in light and dark.
+- **Fault testing:** add `?demoFault=network|server|slow` to any URL to test error and loading states in Demo mode.
 
-**Read before implementing features**
+**How to build a feature (the B12–B27 slice)**
 
-- [`packages/adapter-mock/README.md`](../../packages/adapter-mock/README.md): how to implement a service in demo mode. You edit only `src/services/<service>.mock.ts`; guards, audit, notify, transactions and list helpers come from `ctx`.
-- [`packages/app-core/README.md`](../../packages/app-core/README.md): how to add queries/mutations. You edit only `src/features/<feature>/`.
-- The deviation notes under each batch in [stage-a](stage-a-frontend-foundation.md). They record where the built API differs from the original plan (e.g. `holidays.list` returns an array; `notify` takes `link`; Badge prop is `tone`).
+1. **Port:** the port already exists in `packages/data-access/src/services/<service>.service.ts`. Add methods only if needed.
+2. **Demo implementation:** edit **only** `packages/adapter-mock/src/services/<service>.mock.ts`, replacing each `todo('method')`. See [`packages/adapter-mock/README.md`](../../packages/adapter-mock/README.md): `ctx` gives guards, scope, audit, notify, transactions and the `listItems` paging helpers.
+3. **Hooks:** edit **only** `packages/app-core/src/features/<feature>/` (`queries.ts` and `mutations.ts` with `useAppQuery` / `useAppMutation`; `keys.ts`). See [`packages/app-core/README.md`](../../packages/app-core/README.md).
+4. **UI:** build it in `apps/web/src/features/<feature>/` and make the route file in `apps/web/src/app/(workspace)/…/page.tsx` thin.
+   - **List pages:** `useListQueryState` + FilterBar + DataTable (wrap the component in `<Suspense>`, because it reads search params).
+   - **Detail pages:** `QueryBoundary`.
+   - **Forms:** FormDrawer + RHF + `@hrms/validation` + `useServerFormErrors`.
+   - **Confirmations:** ConfirmDialog (with `reason` for reject or deactivate).
+   - The full skeleton is in the B11 notes in [stage-b](stage-b-frontend-features.md).
+5. **Routes:** if a feature adds a route needing a different permission, add a rule in `apps/web/src/shell/navigation.ts` (`requiredPermissionForPath`).
+6. **Tests:**
+   - Mock-service tests use `createTestMockAdapter()` from `@hrms/adapter-mock/testing`.
+   - Component tests use `renderWithServices` (`apps/web/src/test/services-harness.tsx`) with `vi.mock('next/navigation', () => import('@/test/next-navigation-mock'))`.
+   - Test files are allowed to import `@hrms/adapter-mock/testing` (only that entry point).
+
+The deviation notes under each batch in [stage-a](stage-a-frontend-foundation.md) and [stage-b](stage-b-frontend-features.md) record where the built API differs from the original plan. Examples:
+
+- `holidays.list` returns an array.
+- `notify` takes `link`.
+- The Badge prop is `tone`.
+- `?page=` in the URL is 1-based, while `query.page` is 0-based.
+- The 403 screen renders in place.
 
 **Open TODO markers in code** (search for `TODO(B`)
 
-| Marker             | Where                                                                                  | What                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `TODO(B09)`        | `RootProviders.tsx`, `AppShell.tsx`, `ModeBadge.tsx`, `DemoModeBanner.tsx`             | Services/session wiring, permission filtering, mode from session. Done in B10                                        |
-| `TODO(post-merge)` | `config/env.ts`, `shell/navigation.ts`, `app/page.tsx`                                 | Use `DataMode` from app-core and `Permission` from domain; the root redirect goes through the AuthGuard. Done in B10 |
-| `TODO(B10)`        | `(workspace)/layout.tsx`, `AppShell.tsx`, `UserMenu.tsx`, login / forgot / reset pages | AuthGuard, session user, Switch mode / Reset demo / Log out                                                          |
-| `TODO(B11)`        | `shared/components/StatusScreen.tsx`                                                   | Shared page primitives                                                                                               |
-| `TODO(B25)`        | `shell/Topbar.tsx`                                                                     | Unread notification badge                                                                                            |
-| `TODO(B28)`        | `app/error.tsx`                                                                        | Error reporting                                                                                                      |
+| Marker      | Where              | What                                        |
+| ----------- | ------------------ | ------------------------------------------- |
+| `TODO(B25)` | `shell/Topbar.tsx` | Unread notification badge                   |
+| `TODO(B28)` | `app/error.tsx`    | Error reporting                             |
+| `TODO(B30)` | `lib/services.ts`  | Plug in the REST adapter loader (live mode) |
+
+**Known issues / for B28 (hardening)**
+
+- **E2E (Playwright): all 7 tests pass** (smoke + demo login journey, run 2026-12-06 against the production build). On Windows the run then **hangs in teardown** until the global timeout (exit code 1) because the `next start` server isn't stopped. Launching Next directly with `node` didn't help. For now: run with `--global-timeout`, read the "N passed" line, and stop the process on port 3000. B28 should fix this properly (e.g. a global setup/teardown that owns the server process, or start the server separately with `reuseExistingServer`).
+- The ui-web `Checkbox` looks faint in both themes; give it a stronger border.
 
 **Demo data facts** (from B07; useful when testing)
 
@@ -78,18 +105,18 @@ pnpm --filter web dev           # http://localhost:3000
 - If you use parallel agents again:
   - their git worktrees start from `main`, so reset each to `feat/frontend` first
   - lockfile merge conflicts: keep ours (`git checkout --ours pnpm-lock.yaml`), then `pnpm install`
+  - `apps/web/package.json` conflicts: keep the union of both dependency lists
 
-**Suggested order from here.** These are the same waves as before; they can be parallelized because every feature only touches its own files:
+**Suggested order from here.** These groups can run in parallel because each feature only touches its own files. The shared exceptions are `shell/navigation.ts` route rules and `apps/web/package.json`, which give small, easy merges.
 
-1. **B10 + B11** (login, guards, wiring; DataTable and page states). This unblocks all features.
-2. **Features in parallel:**
+1. **Features in parallel:**
    - B12–B14: profile, employees
-   - B15–B17 + B27: org structure, calendar, settings
+   - B15–B17 + B27: org structure, holidays and schedules, settings
    - B18–B19: attendance
    - B20–B22: leave, approvals, calendar
    - B25–B26: notifications, audit
-   - B23–B24: dashboards, reports
-3. **B28:** hardening, then Stage C.
+   - B23–B24: dashboards, reports (best last, since they summarize the others)
+2. **B28:** hardening (e2e journeys, a11y, performance), then Stage C.
 
 ## How to work a batch
 
@@ -130,9 +157,9 @@ Size guide: **S** ≈ half a day, **M** ≈ one day, **L** ≈ two to three days
 | B07   | Mock data generator + personas                      | L    | ✅ done                           |
 | B08   | Mock adapter engine (DB, guard, latency)            | L    | ✅ done                           |
 | B09   | App-core: session, mode, services, query            | M    | ✅ done (web wiring moved to B10) |
-| B10   | Login with Demo/Live selection + guards             | M    | ▶ next                            |
-| B11   | Shared page primitives (DataTable, states)          | M    | ☐                                 |
-| B12   | Profile + self-service                              | S    | ☐                                 |
+| B10   | Login with Demo/Live selection + guards             | M    | ✅ done                           |
+| B11   | Shared page primitives (DataTable, states)          | M    | ✅ done                           |
+| B12   | Profile + self-service                              | S    | ▶ next                            |
 | B13   | Employees: list, search, filters                    | M    | ☐                                 |
 | B14   | Employees: create / edit / detail / lifecycle       | L    | ☐                                 |
 | B15   | Departments                                         | M    | ☐                                 |
