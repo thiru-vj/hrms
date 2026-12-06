@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { CompanySettingsPage } from '@/features/settings';
 
 export const metadata: Metadata = { title: 'Company settings' };
 
-export default function CompanySettingsPage() {
-  return (
-    <PlaceholderPage
-      title="Company settings"
-      description="Company name, time zone, leave year and weekend days."
-      batch="B27"
-    />
-  );
+export default function CompanySettingsRoute() {
+  return <CompanySettingsPage />;
 }

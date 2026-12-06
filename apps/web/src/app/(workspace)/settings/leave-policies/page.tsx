@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { LeavePoliciesPage } from '@/features/settings';
 
 export const metadata: Metadata = { title: 'Leave policies' };
 
-export default function LeavePoliciesPage() {
-  return (
-    <PlaceholderPage
-      title="Leave policies"
-      description="Accrual and entitlement rules per leave type."
-      batch="B27"
-    />
-  );
+export default function LeavePoliciesRoute() {
+  return <LeavePoliciesPage />;
 }
