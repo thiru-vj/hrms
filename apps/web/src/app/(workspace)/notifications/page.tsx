@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { NotificationsPage as NotificationsScreen } from '@/features/notifications';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Notifications' };
 
 export default function NotificationsPage() {
   return (
-    <PlaceholderPage title="Notifications" description="All your notifications." batch="B25" />
+    <Suspense fallback={<LoadingState label="Loading notifications" />}>
+      <NotificationsScreen />
+    </Suspense>
   );
 }

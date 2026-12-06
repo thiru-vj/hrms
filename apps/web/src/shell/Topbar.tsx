@@ -1,10 +1,8 @@
 'use client';
 
-import { IconButton, Separator } from '@hrms/ui-web';
-import { Bell } from 'lucide-react';
-import Link from 'next/link';
+import { Separator } from '@hrms/ui-web';
 import type { DataMode } from '@hrms/app-core';
-import { routes } from '@/lib/routes';
+import { NotificationBell } from '@/features/notifications';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CommandPalette } from './CommandPalette';
 import { ModeBadge } from './ModeBadge';
@@ -32,12 +30,7 @@ export function Topbar({ sections, mode, user, onOpenMobileNav }: TopbarProps) {
         <CommandPalette sections={sections} />
         <ModeBadge mode={mode} className="hidden md:inline-flex" />
         <ThemeToggle variant="menu" />
-        {/* TODO(B25): unread count badge from the notifications service. */}
-        <IconButton asChild aria-label="Notifications">
-          <Link href={routes.notifications}>
-            <Bell aria-hidden />
-          </Link>
-        </IconButton>
+        <NotificationBell />
         <UserMenu user={user} mode={mode} className="ml-1" />
       </div>
     </header>
