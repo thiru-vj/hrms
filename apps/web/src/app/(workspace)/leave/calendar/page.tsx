@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { LeaveCalendarPage } from '@/features/leave';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Leave calendar' };
 
-export default function LeaveCalendarPage() {
+export default function LeaveCalendarRoute() {
   return (
-    <PlaceholderPage
-      title="Leave calendar"
-      description="Who is away, for you, your team or the organization."
-      batch="B22"
-    />
+    <Suspense fallback={<LoadingState label="Loading calendar" />}>
+      <LeaveCalendarPage />
+    </Suspense>
   );
 }

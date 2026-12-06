@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { ApprovalsPage } from '@/features/approvals';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Approvals' };
 
-export default function ApprovalsPage() {
+export default function ApprovalsRoute() {
   return (
-    <PlaceholderPage
-      title="Approvals"
-      description="Pending leave approvals and decision history."
-      batch="B21"
-    />
+    <Suspense fallback={<LoadingState label="Loading approvals" />}>
+      <ApprovalsPage />
+    </Suspense>
   );
 }

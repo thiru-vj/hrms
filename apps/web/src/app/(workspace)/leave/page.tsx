@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { MyLeavePage } from '@/features/leave';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'My leave' };
 
 export default function LeavePage() {
   return (
-    <PlaceholderPage
-      title="My leave"
-      description="Balances, apply for leave and track your requests."
-      batch="B20"
-    />
+    <Suspense fallback={<LoadingState label="Loading leave" />}>
+      <MyLeavePage />
+    </Suspense>
   );
 }
