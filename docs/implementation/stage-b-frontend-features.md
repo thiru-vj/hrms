@@ -164,6 +164,26 @@ The REST implementation of these methods comes in Stage C (B30).
 
 - List with head and member count; detail page with members; form drawer.
 
+**Tasks**
+
+- [x] Mock: list / listAll / get / create / update / deactivate / activate / assignHead / listMembers, with audit on every write.
+- [x] Rules: unique code; optional parent, which must be active and must not create a cycle; the head must be a current employee (`EMPLOYEE_INACTIVE`); deactivate refused while active members **or active sub-departments** remain (`DEPARTMENT_HAS_ACTIVE_MEMBERS`, conflict).
+- [x] Hooks in `app-core/features/departments`; `/departments` (table + tree, URL state) and `/departments/[id]` (overview, sub-departments, members table, change head, edit, deactivate).
+
+**Done when**
+
+- [x] Admin creates, edits, re-parents, deactivates and assigns heads; manager and staff read only (UI hidden, mock `forbidden`).
+
+**Notes (deviations)**
+
+- Port addition: `departments.headCandidates({ q?, limit? })` → active `EmployeeRef[]` (needs `department:manage`). The head picker uses it so it does not depend on the B13 employee directory.
+- Cycles reuse `VALIDATION_ERROR` with a `parentId` field error (no new error code). Active sub-departments also block deactivation with `DEPARTMENT_HAS_ACTIVE_MEMBERS`; `details` carries `{ activeMembers, activeSubDepartments }`. Activating a child under an inactive parent is `INVALID_STATE_TRANSITION`.
+- `memberCount` is derived from `employees` on every read (stored counts are ignored), so employee changes stay consistent.
+- Renaming (code or name) cascades the `DepartmentRef` copies on employees and child departments; this bumps those employee rows' `version`.
+- Assigning a new head sends that employee a `SYSTEM` notification linking to the department.
+- `/departments?view=tree` is a pure display option (`useViewParam`), not a filter. The tree ignores the search box but honors the status filter.
+- New pure rules in `@hrms/domain` (`rules/org`): `wouldCreateHierarchyCycle`, `descendantIds`, `buildTree` (also as `orgRules`).
+
 ---
 
 ## B16 — Designations · S
@@ -177,6 +197,20 @@ The REST implementation of these methods comes in Stage C (B30).
 **UI**
 
 - Table, plus a hierarchy tree view toggle.
+
+**Tasks**
+
+- [x] Mock CRUD + activate / deactivate with audit; unique code, level 1–20, optional active parent without cycles; `employeeCount` derived from `employees`; code / title / level changes cascade the `DesignationRef` copies.
+- [x] `/designations`: paged table (default sort: level desc, title) and a "Hierarchy" tree (`?view=tree`); form drawer and status confirm for admin.
+
+**Done when**
+
+- [x] Admin manages designations; everyone else reads.
+
+**Notes (deviations)**
+
+- Deactivating a designation held by current employees, or with active child designations, is refused with `INVALID_STATE_TRANSITION` (conflict) and `{ activeEmployees, activeChildren }` in `details`. There is no designation-specific code.
+- The tree, status badge and view toggle are shared from `@/features/departments`.
 
 ---
 
@@ -195,9 +229,24 @@ The REST implementation of these methods comes in Stage C (B30).
 - `/holidays`: year calendar plus list. Admin can edit; everyone else is read-only.
 - `/settings/schedules`: admin only.
 
+**Tasks**
+
+- [x] Holidays mock: `list({ year, type? })` (array), `range`, `get`, `create`, `update`, `delete`; one holiday per date; audit on every write; a new holiday dated today or later sends `HOLIDAY_ANNOUNCED` to every active user.
+- [x] Schedules mock: `list`, `get`, `create`, `update`, `assign`, `assignments`. Exactly one default schedule (marking one clears the others and sets `settings.defaultScheduleId`; the default cannot be un-marked directly). `assign` closes the open assignment the day before `effectiveFrom`, drops later ones, and updates `employee.workSchedule` when already in effect.
+- [x] `/holidays`: year selector (`?year=`), 12-month calendar and list; admin add / edit / delete.
+- [x] `/settings/schedules`: schedule cards (hours, grace, working days, employee count), create / edit drawer, "Make default".
+
 **Done when**
 
-- [ ] A new holiday immediately changes leave day counts in the B20 preview.
+- [ ] A new holiday immediately changes leave day counts in the B20 preview. _(Ready on the B17 side: holiday mutations invalidate `leaveKeys.all`, and the leave mock reads the `holidays` table. Check it once B20 lands.)_
+
+**Notes (deviations)**
+
+- Reads: holidays and schedules for every signed-in user; `schedules.assignments(employeeId)` for self, manager (team) and admin, with `not_found` outside the scope.
+- Holiday mutations invalidate holidays, leave, attendance, dashboards and notifications. Schedule mutations invalidate schedules, employees, settings and attendance.
+- No UI for `schedules.assign` yet. The hook `useAssignSchedule` is ready for the employee detail page (B14).
+- Test fixture: opt-in `fixtureOrgExtras()` / `FIXTURE_ORG_IDS` in `@hrms/adapter-mock/testing` (two schedules, assignments, three holidays). The default fixture is unchanged.
+- Conformance for this group lives in `adapter-mock/src/conformance.org.test.ts`.
 
 ---
 

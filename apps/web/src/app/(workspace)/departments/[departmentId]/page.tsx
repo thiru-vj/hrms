@@ -1,13 +1,17 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { DepartmentDetail } from '@/features/departments';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Department' };
 
-export default async function DepartmentDetailPage({
+export default async function DepartmentDetailRoute({
   params,
 }: PageProps<'/departments/[departmentId]'>) {
   const { departmentId } = await params;
   return (
-    <PlaceholderPage title="Department" description={`departmentId: ${departmentId}`} batch="B15" />
+    <Suspense fallback={<LoadingState label="Loading department" />}>
+      <DepartmentDetail departmentId={decodeURIComponent(departmentId)} />
+    </Suspense>
   );
 }

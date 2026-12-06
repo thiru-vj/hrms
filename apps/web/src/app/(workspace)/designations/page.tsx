@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { DesignationsPage } from '@/features/designations';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Designations' };
 
-export default function DesignationsPage() {
+export default function DesignationsRoute() {
   return (
-    <PlaceholderPage
-      title="Designations"
-      description="Job titles and their hierarchy."
-      batch="B16"
-    />
+    <Suspense fallback={<LoadingState label="Loading designations" />}>
+      <DesignationsPage />
+    </Suspense>
   );
 }

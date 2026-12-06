@@ -194,6 +194,22 @@ describe('engine wrapper', () => {
       approvals: Object.keys(services.approvals),
       leaveTypes: Object.keys(services.leaveTypes),
       leavePolicies: Object.keys(services.leavePolicies),
+      // Group B (B15–B17)
+      departments: [
+        'list',
+        'listAll',
+        'get',
+        'create',
+        'update',
+        'deactivate',
+        'activate',
+        'assignHead',
+        'listMembers',
+        'headCandidates',
+      ],
+      designations: ['list', 'listAll', 'get', 'create', 'update', 'deactivate', 'activate'],
+      holidays: ['list', 'range', 'get', 'create', 'update', 'delete'],
+      schedules: ['list', 'get', 'create', 'update', 'assign', 'assignments'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {

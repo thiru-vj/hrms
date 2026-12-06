@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { HolidaysPage } from '@/features/holidays';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Holidays' };
 
-export default function HolidaysPage() {
-  return <PlaceholderPage title="Holidays" description="Company holiday calendar." batch="B17" />;
+export default function HolidaysRoute() {
+  return (
+    <Suspense fallback={<LoadingState label="Loading holidays" />}>
+      <HolidaysPage />
+    </Suspense>
+  );
 }

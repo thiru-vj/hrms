@@ -1,4 +1,12 @@
-import { asDepartmentId, asDesignationId, asEmployeeId, asUserId } from '@hrms/domain';
+import {
+  asDepartmentId,
+  asDesignationId,
+  asEmployeeId,
+  asHolidayId,
+  asScheduleAssignmentId,
+  asUserId,
+  asWorkScheduleId,
+} from '@hrms/domain';
 import type {
   CompanySettings,
   Department,
@@ -6,9 +14,13 @@ import type {
   Designation,
   DesignationRef,
   EmployeeRef,
+  Holiday,
+  HolidayId,
   Organization,
   Role,
+  ScheduleAssignment,
   User,
+  WorkSchedule,
 } from '@hrms/domain';
 import {
   ADMIN_PERSONA,
@@ -313,3 +325,71 @@ export const FIXTURE_IDS = {
     morganHale: asEmployeeId('emp-morgan-hale'),
   },
 } as const;
+
+// ---------------------------------------------------------------------------------------
+// Group B (B15–B17: departments, designations, holidays, schedules). Opt-in extras, not
+// part of the default dataset: `createFixtureDataset(fixtureOrgExtras())`.
+// ---------------------------------------------------------------------------------------
+
+/** Ids of the group B extras. */
+export const FIXTURE_ORG_IDS = {
+  schedules: { general: asWorkScheduleId('sch-general'), early: asWorkScheduleId('sch-early') },
+  holidays: { yearEnd: asHolidayId('hol-2026-12-24'), newYear: asHolidayId('hol-2027-01-01') },
+} as const;
+
+/**
+ * Two schedules (General = default with everyone on it; Early unassigned), matching
+ * assignments, three holidays around {@link FIXTURE_TODAY}, and the settings pointer.
+ */
+export function fixtureOrgExtras(
+  base: DemoDataset = createFixtureDataset(),
+): Pick<DemoDataset, 'schedules' | 'scheduleAssignments' | 'holidays' | 'employees' | 'settings'> {
+  const general: WorkSchedule = {
+    id: FIXTURE_ORG_IDS.schedules.general,
+    name: 'General',
+    startTime: '09:30',
+    endTime: '18:30',
+    graceMinutes: 10,
+    workingDays: [1, 2, 3, 4, 5],
+    isDefault: true,
+    assignedCount: base.employees.length,
+    version: 1,
+    createdAt: CREATED_AT,
+    updatedAt: CREATED_AT,
+  };
+  const early: WorkSchedule = {
+    ...general,
+    id: FIXTURE_ORG_IDS.schedules.early,
+    name: 'Early',
+    startTime: '07:00',
+    endTime: '16:00',
+    isDefault: false,
+    assignedCount: 0,
+  };
+  const ref = { id: general.id, name: general.name };
+  const holiday = (id: HolidayId, date: string, name: string): Holiday => ({
+    id,
+    date,
+    name,
+    type: 'PUBLIC',
+    description: null,
+    version: 1,
+  });
+  return {
+    schedules: [general, early],
+    scheduleAssignments: base.employees.map((e): ScheduleAssignment => ({
+      id: asScheduleAssignmentId(`sca-${e.id}`),
+      employeeId: e.id,
+      schedule: ref,
+      effectiveFrom: e.dateOfJoining,
+      effectiveTo: null,
+    })),
+    holidays: [
+      holiday(asHolidayId('hol-2026-08-14'), '2026-08-14', 'Community Day'),
+      holiday(FIXTURE_ORG_IDS.holidays.yearEnd, '2026-12-24', 'Year-end Holiday'),
+      holiday(FIXTURE_ORG_IDS.holidays.newYear, '2027-01-01', "New Year's Day"),
+    ],
+    employees: base.employees.map((e) => ({ ...e, workSchedule: ref })),
+    settings: { ...base.settings, defaultScheduleId: general.id },
+  };
+}

@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { DepartmentsPage } from '@/features/departments';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Departments' };
 
-export default function DepartmentsPage() {
+export default function DepartmentsRoute() {
   return (
-    <PlaceholderPage
-      title="Departments"
-      description="Departments, heads and members."
-      batch="B15"
-    />
+    <Suspense fallback={<LoadingState label="Loading departments" />}>
+      <DepartmentsPage />
+    </Suspense>
   );
 }

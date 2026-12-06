@@ -18,3 +18,5 @@ export * from './rules/leave';
 export * as attendanceRules from './rules/attendance';
 export * as employeeRules from './rules/employees';
 export * as leaveRules from './rules/leave';
+export * from './rules/org';
+export * as orgRules from './rules/org';
