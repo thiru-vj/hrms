@@ -1,8 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Platform-neutral library (no DOM, no React). domain, data-access, adapters, mock-data, validation, shared-utils, ui-tokens",
-  "extends": "./base.json",
-  "compilerOptions": {
-    "lib": ["ES2023"]
-  }
-}

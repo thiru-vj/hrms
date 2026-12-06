@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "React Native / Expo app (future). The app adds \"types\" for react-native/expo",
-  "extends": "./base.json",
-  "compilerOptions": {
-    "lib": ["ES2023"],
-    "jsx": "react-jsx"
-  }
-}

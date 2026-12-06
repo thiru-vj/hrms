@@ -1,7 +1,0 @@
-{
-  "extends": "@hrms/typescript-config/web-library.json",
-  "compilerOptions": {
-    "types": ["@testing-library/jest-dom/vitest"]
-  },
-  "include": ["src", "*.config.ts"]
-}

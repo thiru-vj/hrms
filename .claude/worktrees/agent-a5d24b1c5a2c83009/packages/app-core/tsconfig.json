@@ -1,4 +1,0 @@
-{
-  "extends": "@hrms/typescript-config/react-library.json",
-  "include": ["src", "*.config.ts"]
-}
