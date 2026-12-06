@@ -55,7 +55,8 @@ describe('leave + approvals on the generated demo dataset', () => {
 
     await s.auth.loginAsPersona('staff');
     const after = (await s.leave.myBalances()).find((b) => b.leaveType.id === casual.id);
-    if (before && after && after.leaveYear === before.leaveYear) {
+    if (!before || !after) throw new Error('no CASUAL balance');
+    if (after.leaveYear === before.leaveYear) {
       expect(after.used).toBe(before.used + 1);
       expect(after.available).toBe(before.available - 1);
     }
