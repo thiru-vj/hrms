@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { ProfilePage } from '@/features/profile';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'My profile' };
 
-export default function ProfilePage() {
+export default function ProfileRoute() {
   return (
-    <PlaceholderPage
-      title="My profile"
-      description="Your details, editable fields and account security."
-      batch="B12"
-    />
+    <Suspense fallback={<LoadingState label="Loading your profile" />}>
+      <ProfilePage />
+    </Suspense>
   );
 }
