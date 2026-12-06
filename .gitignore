@@ -1,46 +1,95 @@
-# Dependencies
+# ────────────────────────────────────────────────────────────────────────────
+# HRMS platform: what git must never track.
+# Rule of thumb: commit source, config, docs and lockfiles. Never commit
+# dependencies, build output, caches, secrets or machine-local state.
+# ────────────────────────────────────────────────────────────────────────────
+
+# ── Dependencies ────────────────────────────────────────────────────────────
 node_modules/
 .pnpm-store/
 
-# Build output
+# ── Build output ────────────────────────────────────────────────────────────
 dist/
 build/
 out/
 .next/
+storybook-static/
 *.tsbuildinfo
 next-env.d.ts
+# Exception: ui-tokens commits its generated CSS so other packages need no build step.
+!packages/ui-tokens/dist/
 
-# Turborepo
+# ── Tool caches ─────────────────────────────────────────────────────────────
 .turbo/
+.cache/
+.eslintcache
+.prettiercache
+.vercel/
 
-# Tests
+# ── Tests ───────────────────────────────────────────────────────────────────
 coverage/
 playwright-report/
 test-results/
 blob-report/
+playwright/.cache/
+# Playwright saved login state (contains session tokens)
+**/.auth/
 
-# Environment (commit only .env.example)
+# ── Secrets and environment (commit only .env.example) ──────────────────────
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
 
-# Logs
+# ── Logs ────────────────────────────────────────────────────────────────────
 *.log
 npm-debug.log*
 pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# OS / editor
+# ── OS files ────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ── Editors (share only the recommended VS Code setup) ──────────────────────
 .idea/
+*.swp
+*~
+.history/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# Backends (each backend may add its own .gitignore)
-backends/**/target/
-backends/**/.venv/
-backends/**/__pycache__/
+# ── AI tooling: local state only ────────────────────────────────────────────
+# Agent worktrees are full temporary copies of the repo: NEVER commit them.
+.claude/worktrees/
+.claude/settings.local.json
+# `next dev` writes this file into the app; it is regenerated, not source.
+apps/web/AGENTS.md
 
-# Mobile (future)
+# ── Backends (Stage D; each backend may add its own .gitignore) ─────────────
+# Java / Kotlin
+backends/**/target/
+backends/**/.gradle/
+*.class
+# Python
+backends/**/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Mobile (future Expo app) ────────────────────────────────────────────────
 .expo/
+web-build/
+*.mobileprovision
