@@ -27,6 +27,8 @@ export { FIXTURE_LEAVE_IDS, FIXTURE_LEAVE_YEAR, createLeaveFixture } from './lea
 export { createDashboardsFixture } from './dashboards-fixture';
 // Group B (B15–B17)
 export { FIXTURE_ORG_IDS, fixtureOrgExtras } from './fixture';
+// Group G (reports, B24)
+export { FIXTURE_REPORT_LEAVE_ID, createReportsFixture } from './reports-fixture';
 
 export interface TestMockAdapter extends MockAdapterHandle {
   storage: MemoryStorageDriver;

@@ -18,13 +18,6 @@ defineConformanceSuite('adapter-mock', async () => (await createTestMockAdapter(
     ...CORE_SUITES,
     appErrorConformance([
       {
-        name: 'unimplemented method → NOT_IMPLEMENTED_IN_DEMO',
-        persona: 'admin',
-        run: (s) => s.reports.exportCsv('HEADCOUNT' as never, {} as never),
-        kind: 'server',
-        code: 'NOT_IMPLEMENTED_IN_DEMO',
-      },
-      {
         name: 'audit.list as Staff → forbidden',
         persona: 'staff',
         run: (s) => s.audit.list({}),

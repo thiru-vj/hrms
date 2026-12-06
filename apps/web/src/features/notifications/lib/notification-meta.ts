@@ -97,6 +97,8 @@ export function notificationHref(notification: Pick<Notification, 'type' | 'link
     case 'SETTINGS':
     case 'ORGANIZATION':
       return routes.settings.company;
+    case 'REPORT':
+      return routes.reports.detail(link.entityId);
   }
 }
 

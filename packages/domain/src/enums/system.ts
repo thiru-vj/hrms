@@ -66,6 +66,8 @@ export const AuditAction = {
   LEAVE_POLICY_UPDATED: 'LEAVE_POLICY_UPDATED',
   SETTINGS_UPDATED: 'SETTINGS_UPDATED',
   DEMO_DATA_RESET: 'DEMO_DATA_RESET',
+  /** A report was exported (B24): CSV download of a filtered report. */
+  REPORT_EXPORTED: 'REPORT_EXPORTED',
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 export const AUDIT_ACTIONS: readonly AuditAction[] = Object.values(AuditAction);
@@ -86,6 +88,7 @@ export const AuditEntityType = {
   LEAVE_POLICY: 'LEAVE_POLICY',
   LEAVE_BALANCE: 'LEAVE_BALANCE',
   LEAVE_REQUEST: 'LEAVE_REQUEST',
+  REPORT: 'REPORT',
 } as const;
 export type AuditEntityType = (typeof AuditEntityType)[keyof typeof AuditEntityType];
 export const AUDIT_ENTITY_TYPES: readonly AuditEntityType[] = Object.values(AuditEntityType);

@@ -212,6 +212,8 @@ describe('engine wrapper', () => {
       schedules: ['list', 'get', 'create', 'update', 'assign', 'assignments'],
       // B23 (group F)
       dashboards: Object.keys(services.dashboards),
+      // Group G (B24)
+      reports: ['run', 'summary', 'exportCsv'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {

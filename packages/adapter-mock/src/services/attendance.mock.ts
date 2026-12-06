@@ -78,8 +78,11 @@ function history(ctx: MockContext, employee: EmployeeRow, range: DateRange) {
   return daysBetween(from, to).map((date) => toAttendanceDay(ctx, employee, date, today));
 }
 
-/** Month counts for one employee, over the days up to and including today. */
-function monthSummary(
+/**
+ * Month counts for one employee, over the days up to and including today.
+ * Exported for the reports mock (B24 monthly attendance and department rates).
+ */
+export function monthSummary(
   ctx: MockContext,
   employee: EmployeeRow,
   month: IsoMonth,
