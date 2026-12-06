@@ -23,7 +23,7 @@ flowchart LR
 
 ## ▶ Where to continue (handoff, 2026-12-06)
 
-**Status:** **Stage A is complete (B01–B10)** and **B11** is done. **Stage B features are next, starting at B12.**
+**Status:** **Stage A is complete (B01–B11).** **Stage B features B12–B22 and B25–B26 are done.** **Next: B23 (dashboards), B24 (reports) and B27 (settings), then B28 (hardening).**
 
 **Branch:** all work is on local branch **`feat/frontend`** (not pushed). `main` still holds only the first `.gitignore` commit. Push or merge `feat/frontend` when you're ready.
 
@@ -73,16 +73,39 @@ The deviation notes under each batch in [stage-a](stage-a-frontend-foundation.md
 
 **Open TODO markers in code** (search for `TODO(B`)
 
-| Marker      | Where              | What                                        |
-| ----------- | ------------------ | ------------------------------------------- |
-| `TODO(B25)` | `shell/Topbar.tsx` | Unread notification badge                   |
-| `TODO(B28)` | `app/error.tsx`    | Error reporting                             |
-| `TODO(B30)` | `lib/services.ts`  | Plug in the REST adapter loader (live mode) |
+| Marker      | Where                                                    | What                                                              |
+| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| `TODO(B15)` | `features/attendance/components/AttendanceBoardPage.tsx` | Department filter: use `useAllDepartments` now that B15 is merged |
+| `TODO(B28)` | `app/error.tsx`                                          | Error reporting                                                   |
+| `TODO(B30)` | `lib/services.ts`                                        | Plug in the REST adapter loader (live mode)                       |
 
 **Known issues / for B28 (hardening)**
 
 - **E2E (Playwright): all 7 tests pass** (smoke + demo login journey, run 2026-12-06 against the production build). On Windows the run then **hangs in teardown** until the global timeout (exit code 1) because the `next start` server isn't stopped. Launching Next directly with `node` didn't help. For now: run with `--global-timeout`, read the "N passed" line, and stop the process on port 3000. B28 should fix this properly (e.g. a global setup/teardown that owns the server process, or start the server separately with `reuseExistingServer`).
 - The ui-web `Checkbox` looks faint in both themes; give it a stronger border.
+
+**Integration follow-ups after the parallel Stage B wave.** The five groups were built side by side, so a few cross-feature links are still loose. Each is small; do them in B23/B27 or B28.
+
+- **B17 open check:** "a new holiday changes leave day counts in the B20 preview." Both sides are merged: holiday mutations invalidate `leaveKeys.all`, and the leave mock reads the `holidays` table. Add one mock test that proves it, then tick it.
+- **Duplicate lookups:**
+  - The employee form and filters use `employees.lookups()` (group A); departments, designations and schedules have their own `useAll…` hooks (group B).
+  - The department head picker uses `departments.headCandidates`.
+  - Either keep these as narrow endpoints (they need matching REST endpoints in Stage C), or switch the UI to the B15–B17 hooks.
+- **Employee detail page:**
+  - The Attendance and Leave tabs only link out. Embed `useEmployeeAttendanceHistory`/`useEmployeeMonthSummary` + `AttendanceCalendar` (B18) and `useEmployeeLeaveBalances`/`useEmployeeLeaveRequests` (B20).
+  - Add the schedule assignment UI (`useAssignSchedule`, `useScheduleAssignments`, from B17).
+- **Leave day counting:**
+  - It uses the org weekend days and every holiday, not per-employee schedules.
+  - The calendar always starts weeks on Monday, ignoring the company `weekStartsOn` setting.
+  - Decide in B27 whether settings should drive these.
+- **Approvals:**
+  - Admin overrides of a manager step stay in the manager's queue.
+  - The sidebar has no pending badge, because `NavItem` has no badge slot (the count shows on the Approvals tab).
+- **Shared test file:**
+  - `packages/adapter-mock/src/adapter.test.ts` asserts that unimplemented methods reject.
+  - Once dashboards, reports and settings are implemented, nothing is left to check and `expect(checked).toBeGreaterThan(0)` fails. Change it to allow 0, or delete the test, in the last batch that implements a service.
+- **New port methods added in Stage B:** `employees.lookups`, `departments.headCandidates`, `audit.listActors`. Stage C (B29–B30) must cover them in the OpenAPI contract and the REST adapter.
+- **Pages are only tested by component tests and the build.** Nobody has clicked through them in `next dev` yet. Do a manual pass as each persona, plus the e2e journeys in B28.
 
 **Demo data facts** (from B07; useful when testing)
 
@@ -107,16 +130,14 @@ The deviation notes under each batch in [stage-a](stage-a-frontend-foundation.md
   - lockfile merge conflicts: keep ours (`git checkout --ours pnpm-lock.yaml`), then `pnpm install`
   - `apps/web/package.json` conflicts: keep the union of both dependency lists
 
-**Suggested order from here.** These groups can run in parallel because each feature only touches its own files. The shared exceptions are `shell/navigation.ts` route rules and `apps/web/package.json`, which give small, easy merges.
+**Suggested order from here**
 
-1. **Features in parallel:**
-   - B12–B14: profile, employees
-   - B15–B17 + B27: org structure, holidays and schedules, settings
-   - B18–B19: attendance
-   - B20–B22: leave, approvals, calendar
-   - B25–B26: notifications, audit
-   - B23–B24: dashboards, reports (best last, since they summarize the others)
-2. **B28:** hardening (e2e journeys, a11y, performance), then Stage C.
+1. **Next wave, in parallel:**
+   - **B23 Dashboards**: staff, manager and admin dashboards, built from the hooks the feature groups exported. See each group's notes in [stage-b](stage-b-frontend-features.md).
+   - **B24 Reports + CSV export.**
+   - **B27 Settings**: company settings; leave type and policy admin UI (the hooks already exist from group D).
+   - Fold in the integration follow-ups above.
+2. **B28:** hardening (e2e journeys per persona, a11y, performance, the Playwright teardown fix, the checkbox contrast), then Stage C.
 
 ## How to work a batch
 
@@ -146,47 +167,47 @@ Size guide: **S** ≈ half a day, **M** ≈ one day, **L** ≈ two to three days
 
 ## Progress tracker
 
-| Batch | Name                                                | Size | Status                            |
-| ----- | --------------------------------------------------- | ---- | --------------------------------- |
-| B01   | Monorepo setup                                      | M    | ✅ done                           |
-| B02   | Design tokens + theming                             | M    | ✅ done                           |
-| B03   | UI component library (ui-web)                       | L    | ✅ done                           |
-| B04   | Web app skeleton + app shell                        | M    | ✅ done                           |
-| B05   | Domain package: models, permissions, rules          | L    | ✅ done                           |
-| B06   | Data-access ports + AppError + factory              | M    | ✅ done                           |
-| B07   | Mock data generator + personas                      | L    | ✅ done                           |
-| B08   | Mock adapter engine (DB, guard, latency)            | L    | ✅ done                           |
-| B09   | App-core: session, mode, services, query            | M    | ✅ done (web wiring moved to B10) |
-| B10   | Login with Demo/Live selection + guards             | M    | ✅ done                           |
-| B11   | Shared page primitives (DataTable, states)          | M    | ✅ done                           |
-| B12   | Profile + self-service                              | S    | ▶ next                            |
-| B13   | Employees: list, search, filters                    | M    | ☐                                 |
-| B14   | Employees: create / edit / detail / lifecycle       | L    | ☐                                 |
-| B15   | Departments                                         | M    | ☐                                 |
-| B16   | Designations                                        | S    | ☐                                 |
-| B17   | Holidays + work schedules                           | M    | ☐                                 |
-| B18   | Attendance: check-in/out + my attendance            | L    | ☐                                 |
-| B19   | Attendance: team, organization, corrections         | L    | ☐                                 |
-| B20   | Leave: balances, apply with preview, my requests    | L    | ☐                                 |
-| B21   | Approvals workflow                                  | L    | ☐                                 |
-| B22   | Leave calendar                                      | M    | ☐                                 |
-| B23   | Dashboards (staff / manager / admin)                | L    | ☐                                 |
-| B24   | Reports + CSV export                                | M    | ☐                                 |
-| B25   | Notifications                                       | M    | ☐                                 |
-| B26   | Audit logs                                          | M    | ☐                                 |
-| B27   | Settings (company, leave types, policies)           | M    | ☐                                 |
-| B28   | Frontend hardening: tests, a11y, e2e                | L    | ☐                                 |
-| B29   | OpenAPI contract (full) + codegen                   | L    | ☐                                 |
-| B30   | REST adapter + conformance                          | L    | ☐                                 |
-| B31   | Backend foundation                                  | L    | ☐                                 |
-| B32   | Tenancy + authentication                            | L    | ☐                                 |
-| B33   | Authorization + users/roles                         | M    | ☐                                 |
-| B34   | Org structure: departments, designations, employees | L    | ☐                                 |
-| B35   | Calendar: holidays + schedules                      | M    | ☐                                 |
-| B36   | Attendance                                          | L    | ☐                                 |
-| B37   | Leave + approvals                                   | L    | ☐                                 |
-| B38   | Notifications (async) + audit                       | L    | ☐                                 |
-| B39   | Dashboards + reports; go live                       | M    | ☐                                 |
-| B40   | CI/CD                                               | M    | ☐                                 |
-| B41   | Deployment + observability                          | M    | ☐                                 |
-| B42   | Documentation + portfolio polish                    | S    | ☐                                 |
+| Batch | Name                                                | Size | Status                              |
+| ----- | --------------------------------------------------- | ---- | ----------------------------------- |
+| B01   | Monorepo setup                                      | M    | ✅ done                             |
+| B02   | Design tokens + theming                             | M    | ✅ done                             |
+| B03   | UI component library (ui-web)                       | L    | ✅ done                             |
+| B04   | Web app skeleton + app shell                        | M    | ✅ done                             |
+| B05   | Domain package: models, permissions, rules          | L    | ✅ done                             |
+| B06   | Data-access ports + AppError + factory              | M    | ✅ done                             |
+| B07   | Mock data generator + personas                      | L    | ✅ done                             |
+| B08   | Mock adapter engine (DB, guard, latency)            | L    | ✅ done                             |
+| B09   | App-core: session, mode, services, query            | M    | ✅ done (web wiring moved to B10)   |
+| B10   | Login with Demo/Live selection + guards             | M    | ✅ done                             |
+| B11   | Shared page primitives (DataTable, states)          | M    | ✅ done                             |
+| B12   | Profile + self-service                              | S    | ✅ done                             |
+| B13   | Employees: list, search, filters                    | M    | ✅ done                             |
+| B14   | Employees: create / edit / detail / lifecycle       | L    | ✅ done                             |
+| B15   | Departments                                         | M    | ✅ done                             |
+| B16   | Designations                                        | S    | ✅ done                             |
+| B17   | Holidays + work schedules                           | M    | ✅ done (1 check open, see handoff) |
+| B18   | Attendance: check-in/out + my attendance            | L    | ✅ done                             |
+| B19   | Attendance: team, organization, corrections         | L    | ✅ done                             |
+| B20   | Leave: balances, apply with preview, my requests    | L    | ✅ done                             |
+| B21   | Approvals workflow                                  | L    | ✅ done                             |
+| B22   | Leave calendar                                      | M    | ✅ done                             |
+| B23   | Dashboards (staff / manager / admin)                | L    | ▶ next                              |
+| B24   | Reports + CSV export                                | M    | ▶ next                              |
+| B25   | Notifications                                       | M    | ✅ done                             |
+| B26   | Audit logs                                          | M    | ✅ done                             |
+| B27   | Settings (company, leave types, policies)           | M    | ▶ next                              |
+| B28   | Frontend hardening: tests, a11y, e2e                | L    | ☐                                   |
+| B29   | OpenAPI contract (full) + codegen                   | L    | ☐                                   |
+| B30   | REST adapter + conformance                          | L    | ☐                                   |
+| B31   | Backend foundation                                  | L    | ☐                                   |
+| B32   | Tenancy + authentication                            | L    | ☐                                   |
+| B33   | Authorization + users/roles                         | M    | ☐                                   |
+| B34   | Org structure: departments, designations, employees | L    | ☐                                   |
+| B35   | Calendar: holidays + schedules                      | M    | ☐                                   |
+| B36   | Attendance                                          | L    | ☐                                   |
+| B37   | Leave + approvals                                   | L    | ☐                                   |
+| B38   | Notifications (async) + audit                       | L    | ☐                                   |
+| B39   | Dashboards + reports; go live                       | M    | ☐                                   |
+| B40   | CI/CD                                               | M    | ☐                                   |
+| B41   | Deployment + observability                          | M    | ☐                                   |
+| B42   | Documentation + portfolio polish                    | S    | ☐                                   |
