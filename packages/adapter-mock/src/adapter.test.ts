@@ -168,7 +168,20 @@ describe('engine wrapper', () => {
         'forgotPassword',
         'resetPassword',
       ],
-      me: ['get'],
+      // B12-B14 (group A)
+      me: ['get', 'getProfile', 'updateProfile', 'changePassword', 'listSessions', 'revokeSession'],
+      employees: [
+        'list',
+        'get',
+        'create',
+        'update',
+        'activate',
+        'deactivate',
+        'assignManager',
+        'assignRoles',
+        'team',
+        'lookups',
+      ],
       system: ['getDataMode', 'resetDemoData'],
     };
     let checked = 0;
@@ -185,7 +198,8 @@ describe('engine wrapper', () => {
         checked += 1;
       }
     }
-    expect(checked).toBeGreaterThan(90);
+    // Shrinks as Stage B implements services; it only guards that the loop ran.
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('registers a factory for every service key', () => {

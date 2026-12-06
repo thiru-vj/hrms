@@ -1,7 +1,9 @@
 import type {
   Address,
   DepartmentId,
+  DepartmentRef,
   DesignationId,
+  DesignationRef,
   EmergencyContact,
   Employee,
   EmployeeId,
@@ -12,6 +14,7 @@ import type {
   IsoDate,
   Role,
   WorkScheduleId,
+  WorkScheduleRef,
 } from '@hrms/domain';
 import type { ListQuery } from '../common/list-query';
 import type { Page } from '../common/page';
@@ -91,6 +94,17 @@ export interface AssignRolesInput extends VersionInput {
   roles: Role[];
 }
 
+/**
+ * Options for the employee filters and form pickers (`GET /employees/lookups`): the active
+ * departments, designations and work schedules, sorted by name. Kept on the employees port
+ * so the directory and the employee form do not depend on the org-structure screens.
+ */
+export interface EmployeeLookups {
+  departments: DepartmentRef[];
+  designations: DesignationRef[];
+  schedules: WorkScheduleRef[];
+}
+
 export interface EmployeeService {
   list(query: EmployeeListQuery): Promise<Page<EmployeeSummary>>;
   /** Outside the caller's scope → `not_found` (doc 05 §2). */
@@ -107,4 +121,6 @@ export interface EmployeeService {
   assignRoles(id: EmployeeId, input: AssignRolesInput): Promise<Employee>;
   /** `GET /employees/{id}/team`: direct reports. */
   team(id: EmployeeId, query?: ListQuery<EmployeeSortField>): Promise<Page<EmployeeSummary>>;
+  /** Filter and picker options (needs `employee:read:team`). */
+  lookups(): Promise<EmployeeLookups>;
 }
