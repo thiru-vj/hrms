@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { DashboardPage } from '@/features/dashboards';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
-export default function DashboardPage() {
+export default function DashboardRoute() {
   return (
-    <PlaceholderPage
-      title="Dashboard"
-      description="Role-specific overview: KPIs, attendance and leave at a glance."
-      batch="B23"
-    />
+    <Suspense fallback={<LoadingState label="Loading dashboard" />}>
+      <DashboardPage />
+    </Suspense>
   );
 }

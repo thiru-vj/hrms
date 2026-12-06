@@ -1,2 +1,2 @@
-// Implemented in B23
+/** Dashboards are read-only. Mutations elsewhere invalidate `dashboardKeys.all(mode)`. */
 export {};
