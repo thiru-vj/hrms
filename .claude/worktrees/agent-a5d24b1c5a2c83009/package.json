@@ -1,0 +1,39 @@
+{
+  "name": "hrms-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Modular, multi-tenant HRMS: Next.js web, future Expo mobile, any backend behind one OpenAPI contract.",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "generate": "turbo run generate",
+    "clean": "turbo run clean",
+    "check": "turbo run lint typecheck test && prettier --check .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen": "plop --plopfile tooling/generators/plopfile.mjs --dest .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@types/node": "catalog:",
+    "husky": "catalog:",
+    "lint-staged": "catalog:",
+    "plop": "catalog:",
+    "prettier": "catalog:",
+    "prettier-plugin-tailwindcss": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

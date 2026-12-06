@@ -1,0 +1,9 @@
+{
+  "extends": "@hrms/typescript-config/library.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node"]
+  },
+  "include": ["*.js", "*.d.ts"]
+}
