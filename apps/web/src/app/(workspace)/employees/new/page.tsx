@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { NewEmployeePage } from '@/features/employees';
 
 export const metadata: Metadata = { title: 'New employee' };
 
-export default function NewEmployeePage() {
-  return (
-    <PlaceholderPage
-      title="New employee"
-      description="Add an employee: personal, employment and access details."
-      batch="B14"
-    />
-  );
+export default function NewEmployeeRoute() {
+  return <NewEmployeePage />;
 }

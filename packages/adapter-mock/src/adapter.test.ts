@@ -168,7 +168,20 @@ describe('engine wrapper', () => {
         'forgotPassword',
         'resetPassword',
       ],
-      me: ['get'],
+      // B12-B14 (group A)
+      me: ['get', 'getProfile', 'updateProfile', 'changePassword', 'listSessions', 'revokeSession'],
+      employees: [
+        'list',
+        'get',
+        'create',
+        'update',
+        'activate',
+        'deactivate',
+        'assignManager',
+        'assignRoles',
+        'team',
+        'lookups',
+      ],
       system: ['getDataMode', 'resetDemoData'],
       // B25 / B26 (group E)
       notifications: ['list', 'unreadCount', 'markRead', 'markAllRead'],
@@ -191,7 +204,7 @@ describe('engine wrapper', () => {
         checked += 1;
       }
     }
-    // Shrinks as Stage B services are implemented (was > 90 before B12).
+    // Shrinks as Stage B implements services; it only guards that the loop ran.
     expect(checked).toBeGreaterThan(0);
   });
 
