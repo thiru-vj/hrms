@@ -98,7 +98,7 @@ export function AttendanceTrendChart({
     >
       <div className="flex h-full flex-col gap-2">
         <ChartLegend series={SERIES} />
-        <div role="img" aria-label={summary} className="min-h-0 flex-1">
+        <div role="figure" aria-label={summary} className="min-h-0 flex-1">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
               <CartesianGrid vertical={false} stroke={GRID_STROKE} />

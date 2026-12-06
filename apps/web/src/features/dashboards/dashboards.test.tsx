@@ -111,7 +111,7 @@ describe('DashboardPage', () => {
     expect(await within(off).findByText('Jordan Lee')).toBeInTheDocument();
 
     // The chart's table view carries the same numbers as text.
-    const trend = screen.getByRole('img', { name: /Team attendance, last two weeks/ });
+    const trend = screen.getByRole('figure', { name: /Team attendance, last two weeks/ });
     expect(trend).toBeInTheDocument();
     await user.click(screen.getByText('Show data table'));
     const table = screen.getByRole('table', { name: 'Team attendance, last two weeks' });
@@ -142,7 +142,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('At the admin step · 1 pending in total')).toBeInTheDocument();
     expect(await statValue('Present today')).toBe('2');
     expect(
-      screen.getByRole('img', { name: /Department headcount: Engineering 4, Finance 1/ }),
+      screen.getByRole('figure', { name: /Department headcount: Engineering 4, Finance 1/ }),
     ).toBeInTheDocument();
     const activity = await cardTitled('Recent activity');
     expect(within(activity).getAllByRole('listitem')).toHaveLength(5);

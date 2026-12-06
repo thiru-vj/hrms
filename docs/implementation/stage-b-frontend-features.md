@@ -445,9 +445,33 @@ The REST implementation of these methods comes in Stage C (B30).
 - Recharts inside `ChartCard`, using `--chart-*` tokens.
 - Responsive grid with skeletons.
 
+**Tasks**
+
+- [x] Mock `dashboards.staff()` (any employee), `manager()` (`employee:read:team`), `admin()` (`employee:read:any`); a missing permission is `forbidden`.
+- [x] Hooks `useStaffDashboard`, `useManagerDashboard`, `useAdminDashboard` (each takes `{ enabled }`).
+- [x] `/dashboard` renders the highest dashboard the session allows (admin → manager → staff); users with several get tabs, kept in `?view=`.
+- [x] Charts: 30-day (admin) and 14-day (manager) attendance trends, leave by type, department headcount.
+
 **Done when**
 
-- [ ] The numbers agree with the underlying pages. For example, pending approvals on the dashboard equals the length of the approvals queue.
+- [x] The numbers agree with the underlying pages. For example, pending approvals on the dashboard equals the length of the approvals queue. (`dashboards.mock.test.ts` compares each figure with the service behind its page: approvals queue, corrections review queue, org board counts, `departments.memberCount`, `attendance.monthSummary`, `leave.myBalances`, `audit.list`.)
+
+**Notes (deviations)**
+
+- **Model additions** (`domain/models/dashboard.ts`, dashboards only): `StaffDashboard.pendingRequestCount`; `ManagerKpis.pendingCorrections`; `ManagerDashboard.week`, `offThisWeek`, `attendanceTrend`; `AdminKpis.onNoticeEmployees`, `inactiveEmployees`, `joinersThisMonth`, `leaversThisMonth`, `pendingAdminApprovals`; `AdminDashboard.todayCounts`. Stage C must add them to the contract.
+- **How the mock computes them:** attendance rows come from the shared read model (`attendance.support.ts`: `toTeamRow`, `countRows`), exactly like the team and organization boards. Everything else calls the raw, already-implemented mock services with the caller's permissions (approvals, corrections, leave calendar, my requests and balances, holidays, notifications, audit), so the dashboard can't drift from the pages. Nothing in other services was edited.
+- **Definitions:**
+  - Headcount = every employee row; active = `ACTIVE`; on notice = `ON_NOTICE`; inactive = `INACTIVE` + `TERMINATED`. Department headcount counts active and on-notice employees, like `departments.memberCount`.
+  - Joiners and leavers = `dateOfJoining` / `dateOfExit` in the current calendar month (org zone).
+  - KPI "present" equals the board's PRESENT chip (late people are included; half days are not). In the trend, half days count as present.
+  - Trends cover the 30 (admin) or 14 (manager) calendar days **before today**, organization working days only (weekend settings and holidays skipped), so today's not-yet-marked people don't drag the line down.
+  - "Pending approvals" (manager) = `approvals.pendingCount()`; on the admin dashboard it is the admin's own queue (requests at the admin step), with `pendingLeave` = every pending request as the hint.
+  - "Who's off this week" = the leave calendar's `team` scope for Monday–Sunday, approved and pending.
+  - Leave by type = approved days per type in the current leave year; utilization = used / (entitled + carried forward + adjusted) over the year's balances.
+- **UI:** the staff view reuses `CheckInCard`, `MonthSummaryStats` and `LeaveBalanceCards` (they keep their own queries, so check-in and leave flows update them directly), plus the summary for requests and holidays. The holiday list, approval queue count and audit feed come from the dashboard summary rather than `useHolidayRange`, `usePendingApprovalCount` and `useAuditLogs`, so each dashboard is one request; the numbers are the same services. Latest notifications stay in the topbar bell.
+- **Charts:** Recharts (added to `apps/web` from the catalog) inside `ChartCard`, colors from `--chart-1…3` in fixed order (present, on leave, absent). Each chart has an HTML legend, a hover tooltip, an `aria-label` summary and a "Show data table" disclosure. The palette check (dataviz validator) passes CVD separation in both themes; the dark-theme teal and amber sit above the validator's lightness band, which is a design-token matter (not changed here).
+- **Tests:** `createDashboardsFixture()` (`adapter-mock/src/testing/dashboards-fixture.ts`) = attendance + leave fixtures with a joiner, a leaver on notice and an inactive employee. Mock tests (aggregates, per-role `forbidden`, the 48-employee dataset under 1.5 s), conformance probes in `conformance.dashboards.test.ts`, hook tests, and component tests for each dashboard variant.
+- **Follow-ups:** employee mutations (`employees.*`) don't invalidate `dashboardKeys` yet (the headcount refreshes after the 30 s stale time); notification reads don't either.
 
 ---
 

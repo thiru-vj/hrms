@@ -100,7 +100,7 @@ export function BarListChart({
         ) : undefined
       }
     >
-      <div role="img" aria-label={summary} style={{ height }}>
+      <div role="figure" aria-label={summary} style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={rows}
