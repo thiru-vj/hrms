@@ -266,6 +266,8 @@ export interface RoutePermission {
 const EXTRA_ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { pattern: routes.employees.new, permission: 'employee:create' },
   { pattern: '/employees/*/edit', permission: 'employee:update' },
+  // B24: the departments report is organization-wide only.
+  { pattern: routes.reports.detail('departments'), permission: 'report:read:any' },
 ];
 
 /** Route → permission rules used by the `PermissionGuard` (the navigation, plus extras). */
