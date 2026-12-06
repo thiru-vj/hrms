@@ -189,6 +189,11 @@ describe('engine wrapper', () => {
       // Group C (B18/B19): every method of these two services is implemented.
       attendance: Object.keys(services.attendance),
       corrections: Object.keys(services.corrections),
+      // Group D (B20–B22): fully implemented.
+      leave: Object.keys(services.leave),
+      approvals: Object.keys(services.approvals),
+      leaveTypes: Object.keys(services.leaveTypes),
+      leavePolicies: Object.keys(services.leavePolicies),
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
