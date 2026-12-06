@@ -356,6 +356,23 @@ The REST implementation of these methods comes in Stage C (B30).
 
 - Topbar bell with a badge (polls `unreadCount`), dropdown preview, `/notifications` page.
 
+**Tasks**
+
+- [x] Mock `notifications.*`: only the caller's own inbox, newest first, cursor-paged (`unreadOnly` filter). Another user's id → `not_found`.
+- [x] Topbar bell (`NotificationBell`): unread badge polled every 30 s and paused while the tab is hidden; dropdown with the latest 5, "Mark all as read" and "View all".
+- [x] `/notifications`: All / Unread switch (`?show=unread`), mark one read, mark all read, "Load more". Opening an item marks it read and navigates to its link.
+
+**Done when**
+
+- [x] Each persona sees only their own notifications, and the read flows update the badge (mock, hook and component tests).
+- [ ] Leave and correction decisions create notifications: these are written by groups C and D through `ctx.notify`. The read side is checked with direct `ctx.notify` calls.
+
+**Notes (deviations)**
+
+- Marking read is bookkeeping, so it writes no audit entry (there is no audit action for it).
+- A `link` (entity type + id) becomes a page in `notificationHref`. Approval-needed types go to `/approvals`; leave goes to `/leave` (cancellations to `/leave/calendar`); corrections to `/attendance/corrections`; employees to `/employees/:id` (profile types to `/profile`); and so on. Pages don't deep-link to the single request yet.
+- app-core gained `useAppCursorQuery` (an infinite query over `CursorPage`), `useNotificationFeed`, `useUnreadNotificationCount` (`NOTIFICATION_POLL_INTERVAL_MS`), `useMarkNotificationRead` and `useMarkAllNotificationsRead`.
+
 ---
 
 ## B26 — Audit logs · M
@@ -373,6 +390,24 @@ The REST implementation of these methods comes in Stage C (B30).
 **UI**
 
 - `/audit-logs`: Admin only. Filters plus a JSON diff viewer.
+
+**Tasks**
+
+- [x] Mock `audit.list`, `get` and `listActors` need `audit:read`, so Staff and Manager get `forbidden`. Filters: entity type, entity id, actor, action, and `from` / `to` dates in the organization zone (bad or inverted dates → `validation`). Results are newest first and cursor-paged. Actor names are resolved from the current people data.
+- [x] `/audit-logs`: URL-synced filters (record type, record ID, actor combobox, action, date range), a table with "Load more", and a detail Sheet. The Sheet shows who, when, channel, IP and correlation id, plus a `JsonDiff` of before and after with a "Show history" link for the record.
+- [x] `JsonDiff` (no new deps): a recursive structural diff. Added, removed and changed keys get token colors, `+/−/~` markers and screen-reader labels; changed values are shown as `<del>` → `<ins>`.
+
+**Done when**
+
+- [x] Admin sees the trail (seeded history plus live entries); Staff and Manager get the 403 route guard and a mock `forbidden`.
+- [ ] Every mutating service writes audit entries: groups A–D own this in their services. `system.resetDemoData` and `auth.*` entries already show.
+
+**Notes (deviations)**
+
+- **New port method** `audit.listActors(): Promise<ActorRef[]>` (`GET /audit-logs/actors`) feeds the actor filter without depending on the employees service.
+- Audit rows store field-level `changes`, not whole snapshots. The diff viewer rebuilds before and after from them: `null` on one side means the field was added or removed.
+- Cursors are opaque offsets (`cursorPaginate`), so entries written while paging can shift a page. This is fine for demo mode.
+- The selected entry lives in component state, not the URL.
 
 ---
 

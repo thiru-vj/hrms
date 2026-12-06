@@ -23,9 +23,30 @@ defineConformanceSuite('adapter-mock', async () => (await createTestMockAdapter(
       {
         name: 'unimplemented method → NOT_IMPLEMENTED_IN_DEMO',
         persona: 'admin',
-        run: (s) => s.audit.list({}),
+        run: (s) => s.reports.exportCsv('HEADCOUNT' as never, {} as never),
         kind: 'server',
         code: 'NOT_IMPLEMENTED_IN_DEMO',
+      },
+      {
+        name: 'audit.list as Staff → forbidden',
+        persona: 'staff',
+        run: (s) => s.audit.list({}),
+        kind: 'forbidden',
+        code: 'FORBIDDEN',
+      },
+      {
+        name: 'audit.list as Manager → forbidden',
+        persona: 'manager',
+        run: (s) => s.audit.list({}),
+        kind: 'forbidden',
+        code: 'FORBIDDEN',
+      },
+      {
+        name: "another user's notification → not_found",
+        persona: 'staff',
+        run: (s) => s.notifications.markRead('ntf-not-mine' as never),
+        kind: 'not_found',
+        code: 'NOT_FOUND',
       },
       {
         name: 'password login → NOT_SUPPORTED_IN_MODE',

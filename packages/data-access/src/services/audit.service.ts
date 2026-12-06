@@ -1,4 +1,5 @@
 import type {
+  ActorRef,
   AuditAction,
   AuditEntityType,
   AuditLog,
@@ -24,4 +25,9 @@ export interface AuditListQuery extends CursorQuery {
 export interface AuditService {
   list(query: AuditListQuery): Promise<CursorPage<AuditLog>>;
   get(id: AuditLogId): Promise<AuditLog>;
+  /**
+   * Everyone who appears as an actor in the trail, sorted by name (feeds the actor
+   * filter). `GET /audit-logs/actors`.
+   */
+  listActors(): Promise<ActorRef[]>;
 }

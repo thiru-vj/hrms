@@ -170,6 +170,9 @@ describe('engine wrapper', () => {
       ],
       me: ['get'],
       system: ['getDataMode', 'resetDemoData'],
+      // B25 / B26 (group E)
+      notifications: ['list', 'unreadCount', 'markRead', 'markAllRead'],
+      audit: ['list', 'get', 'listActors'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
