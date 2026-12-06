@@ -170,6 +170,11 @@ describe('engine wrapper', () => {
       ],
       me: ['get'],
       system: ['getDataMode', 'resetDemoData'],
+      // Group D (B20–B22): fully implemented.
+      leave: Object.keys(services.leave),
+      approvals: Object.keys(services.approvals),
+      leaveTypes: Object.keys(services.leaveTypes),
+      leavePolicies: Object.keys(services.leavePolicies),
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
@@ -185,7 +190,8 @@ describe('engine wrapper', () => {
         checked += 1;
       }
     }
-    expect(checked).toBeGreaterThan(90);
+    // Lowered as feature batches land (B20–B22 implemented 28 methods).
+    expect(checked).toBeGreaterThan(60);
   });
 
   it('registers a factory for every service key', () => {
