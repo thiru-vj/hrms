@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { Suspense } from 'react';
+import { AttendanceBoardPage } from '@/features/attendance';
+import { LoadingState } from '@/shared/components';
 
 export const metadata: Metadata = { title: 'Team attendance' };
 
 export default function TeamAttendancePage() {
   return (
-    <PlaceholderPage
-      title="Team attendance"
-      description="Attendance of your team by date."
-      batch="B19"
-    />
+    <Suspense fallback={<LoadingState label="Loading team attendance" />}>
+      <AttendanceBoardPage scope="team" />
+    </Suspense>
   );
 }
