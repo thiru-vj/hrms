@@ -61,6 +61,27 @@ export interface CsvExport {
   content: string;
 }
 
+/** One bar of a report summary chart. */
+export interface ReportSummaryBucket {
+  /** Stable key: an enum value, a department code or a leave type name. */
+  key: string;
+  /** Human label. */
+  label: string;
+  value: number;
+}
+
+/**
+ * Totals over the **whole** filtered report (not one page), for the summary chart (B24).
+ * `unit` says what the values count: employees, or days (employee-days / leave days).
+ */
+export interface ReportSummary {
+  title: string;
+  unit: 'employees' | 'days';
+  buckets: ReportSummaryBucket[];
+  /** Rows in the filtered report (= `run(...).page.totalElements`). */
+  totalRows: number;
+}
+
 /** `report:read:team` (team scope) or `report:read:any` (organization). */
 export interface ReportService {
   /** `GET /reports/{type}` → paged rows; sort fields are the row's keys. */
@@ -69,6 +90,8 @@ export interface ReportService {
     filters: ReportFilters<T>,
     query?: ListQuery<keyof ReportRow<T> & string>,
   ): Promise<Page<ReportRow<T>>>;
+  /** `GET /reports/{type}/summary`: chart totals over every matching row (added in B24). */
+  summary<T extends ReportType>(type: T, filters: ReportFilters<T>): Promise<ReportSummary>;
   /** `GET /reports/{type}.csv`: every matching row (RFC 4180, built with `shared-utils/toCsv`). */
   exportCsv<T extends ReportType>(type: T, filters: ReportFilters<T>): Promise<CsvExport>;
 }
