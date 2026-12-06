@@ -17,6 +17,31 @@ const withQuery = (path: string, query: Record<string, string | undefined>): Rou
   return (search ? `${path}?${search}` : path) as Route;
 };
 
+/** Pages reachable without a session (the auth card layout). */
+export const PUBLIC_PATHS = ['/login', '/forgot-password', '/reset-password'] as const;
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+const ORIGIN_PROBE = 'http://hrms.invalid';
+
+/**
+ * A `?next=` value that is safe to redirect to after sign-in: a same-origin, relative path
+ * (`/employees?page=2`) that is not itself a public page. Anything else (absolute or
+ * protocol-relative URLs, `javascript:`, backslash tricks) gives `fallback`.
+ */
+export function safeNextPath(value: string | null | undefined, fallback: Route): Route {
+  if (!value?.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback;
+  try {
+    const url = new URL(value, ORIGIN_PROBE);
+    if (url.origin !== ORIGIN_PROBE || isPublicPath(url.pathname)) return fallback;
+    return `${url.pathname}${url.search}${url.hash}` as Route;
+  } catch {
+    return fallback;
+  }
+}
+
 export const routes = {
   home: '/' satisfies Route,
 

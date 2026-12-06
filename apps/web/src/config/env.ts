@@ -1,3 +1,4 @@
+import type { DataMode } from '@hrms/app-core';
 import { z } from 'zod';
 
 /**
@@ -7,9 +8,12 @@ import { z } from 'zod';
  * build time. A bad value fails fast with a readable error instead of a broken UI.
  */
 
-/** TODO(post-merge): switch to the `DataMode` type from `@hrms/app-core` once it exists. */
-export const DATA_MODES = ['demo', 'live'] as const;
-export type DataMode = (typeof DATA_MODES)[number];
+/**
+ * The modes as a non-empty tuple for `z.enum` (app-core's `DATA_MODES` is a plain array).
+ * The `Record` fails to compile if `DataMode` gains or loses a member.
+ */
+const KNOWN_DATA_MODES: Record<DataMode, true> = { demo: true, live: true };
+const DATA_MODE_VALUES = Object.keys(KNOWN_DATA_MODES) as [DataMode, ...DataMode[]];
 
 export interface LatencyRange {
   min: number;
@@ -50,9 +54,9 @@ const dataModesSchema = optionalString
   .pipe(
     z
       .array(
-        z.enum(DATA_MODES, {
+        z.enum(DATA_MODE_VALUES, {
           error: (issue) =>
-            `unknown mode "${String(issue.input)}" (expected a comma list of: ${DATA_MODES.join(', ')})`,
+            `unknown mode "${String(issue.input)}" (expected a comma list of: ${DATA_MODE_VALUES.join(', ')})`,
         }),
       )
       .nonempty('must list at least one mode'),

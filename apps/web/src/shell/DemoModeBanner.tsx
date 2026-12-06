@@ -1,9 +1,9 @@
 import { cn } from '@hrms/ui-web';
 import { FlaskConical } from 'lucide-react';
-import type { DataMode } from '@/config/env';
+import type { DataMode } from '@hrms/app-core';
 
 export interface DemoModeBannerProps {
-  /** Active data mode; the banner renders only in `demo`. TODO(B09): from the session. */
+  /** The session's data mode; the banner renders only in `demo`. */
   mode: DataMode;
   className?: string;
 }

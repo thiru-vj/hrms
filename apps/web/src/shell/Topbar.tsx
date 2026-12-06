@@ -3,7 +3,7 @@
 import { IconButton, Separator } from '@hrms/ui-web';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import type { DataMode } from '@/config/env';
+import type { DataMode } from '@hrms/app-core';
 import { routes } from '@/lib/routes';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CommandPalette } from './CommandPalette';

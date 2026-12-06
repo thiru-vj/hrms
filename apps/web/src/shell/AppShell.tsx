@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCan, useCurrentUser, useDataMode } from '@hrms/app-core';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { appConfig } from '@/config/app.config';
-import { env } from '@/config/env';
+import { primaryRole, roleLabel } from '@/lib/roles';
 import { BreadcrumbProvider } from './breadcrumb-context';
 import { DemoModeBanner } from './DemoModeBanner';
 import { devNavigation, groupNavigation, navigation } from './navigation';
@@ -15,23 +16,36 @@ import type { UserMenuUser } from './UserMenu';
 const navItems: readonly NavItem[] =
   process.env.NODE_ENV === 'development' ? [...navigation, ...devNavigation] : navigation;
 
-/** TODO(B09): permission filtering, i.e. `(item) => item.requiredPermission === null || can(item.requiredPermission)`. */
-const canSee = (_item: NavItem): boolean => true;
-
-const sections = groupNavigation(navItems, canSee);
-
-/** TODO(B09): the data mode comes from the session; until then the configured default. */
-const mode = env.defaultMode;
-
-/** TODO(B10): the signed-in user from the session. */
-const placeholderUser: UserMenuUser = { name: 'Workspace User', detail: 'Not signed in' };
-
 /**
  * Workspace chrome (doc 08 §1): skip link, collapsible sidebar (a sheet below `lg`),
- * demo banner, sticky topbar and the content area (max 1440px).
+ * demo banner, sticky topbar and the content area (max 1440px). Rendered inside the
+ * AuthGuard, so a session exists; the sidebar shows only what the user may open.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const can = useCan();
+  const mode = useDataMode();
+  const currentUser = useCurrentUser();
+
+  const sections = useMemo(
+    () =>
+      groupNavigation(
+        navItems,
+        (item) => item.requiredPermission === null || can(item.requiredPermission),
+      ),
+    [can],
+  );
+
+  const user = useMemo<UserMenuUser>(() => {
+    if (!currentUser) return { name: 'Signed out' };
+    const role = primaryRole(currentUser.roles);
+    return {
+      name: currentUser.displayName,
+      detail: currentUser.email,
+      ...(role ? { role: roleLabel(role) } : {}),
+      ...(currentUser.avatarUrl ? { avatarUrl: currentUser.avatarUrl } : {}),
+    };
+  }, [currentUser]);
 
   return (
     <BreadcrumbProvider>
@@ -49,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Topbar
             sections={sections}
             mode={mode}
-            user={placeholderUser}
+            user={user}
             onOpenMobileNav={() => {
               setMobileNavOpen(true);
             }}
