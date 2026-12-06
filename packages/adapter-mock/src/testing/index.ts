@@ -15,6 +15,12 @@ export {
   FIXTURE_TODAY,
   createFixtureDataset,
 } from './fixture';
+// Group C (attendance + corrections)
+export {
+  FIXTURE_HOLIDAY_DATE,
+  FIXTURE_SCHEDULE_ID,
+  createAttendanceFixture,
+} from './attendance-fixture';
 
 export interface TestMockAdapter extends MockAdapterHandle {
   storage: MemoryStorageDriver;

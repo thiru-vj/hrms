@@ -173,6 +173,9 @@ describe('engine wrapper', () => {
       // B25 / B26 (group E)
       notifications: ['list', 'unreadCount', 'markRead', 'markAllRead'],
       audit: ['list', 'get', 'listActors'],
+      // Group C (B18/B19): every method of these two services is implemented.
+      attendance: Object.keys(services.attendance),
+      corrections: Object.keys(services.corrections),
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
@@ -188,7 +191,8 @@ describe('engine wrapper', () => {
         checked += 1;
       }
     }
-    expect(checked).toBeGreaterThan(90);
+    // Shrinks as Stage B services are implemented (was > 90 before B12).
+    expect(checked).toBeGreaterThan(0);
   });
 
   it('registers a factory for every service key', () => {

@@ -54,6 +54,35 @@ defineConformanceSuite('adapter-mock', async () => (await createTestMockAdapter(
         kind: 'server',
         code: 'NOT_SUPPORTED_IN_MODE',
       },
+      // Group C (B18/B19): attendance + corrections
+      {
+        name: 'staff opens team attendance → forbidden',
+        persona: 'staff',
+        run: (s) => s.attendance.team({ date: '2026-12-07' }),
+        kind: 'forbidden',
+        code: 'FORBIDDEN',
+      },
+      {
+        name: 'manager opens organization attendance → forbidden',
+        persona: 'manager',
+        run: (s) => s.attendance.organization({ date: '2026-12-07' }),
+        kind: 'forbidden',
+        code: 'FORBIDDEN',
+      },
+      {
+        name: 'check-out without check-in → NOT_CHECKED_IN',
+        persona: 'staff',
+        run: (s) => s.attendance.checkOut(),
+        kind: 'conflict',
+        code: 'NOT_CHECKED_IN',
+      },
+      {
+        name: 'staff opens the correction review queue → forbidden',
+        persona: 'staff',
+        run: (s) => s.corrections.list({ scope: 'review' }),
+        kind: 'forbidden',
+        code: 'FORBIDDEN',
+      },
     ]),
     /*
      * No list service is implemented in B08, so the paging suite runs against the engine's
