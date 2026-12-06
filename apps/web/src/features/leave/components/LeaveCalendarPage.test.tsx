@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetNavigation, router } from '@/test/next-navigation-mock';
 import { renderWithServices } from '@/test/services-harness';
-import { LeaveCalendarPage, monthGrid } from './LeaveCalendarPage';
+import { LeaveCalendarPage, monthGrid, weekdayHeaders } from './LeaveCalendarPage';
 
 vi.mock('next/navigation', () => import('@/test/next-navigation-mock'));
 
@@ -63,9 +63,31 @@ describe('monthGrid', () => {
     expect(grid.to).toBe('2027-01-03');
     expect(grid.days).toHaveLength(35);
   });
+
+  it('starts weeks on the company weekStartsOn', () => {
+    // Sunday-first: Sun 29 Nov 2026 → Sat 2 Jan 2027.
+    const sunday = monthGrid('2026-12', 7);
+    expect(sunday.from).toBe('2026-11-29');
+    expect(sunday.to).toBe('2027-01-02');
+    expect(sunday.days).toHaveLength(35);
+    expect(weekdayHeaders(7)).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    // A month starting on the week start needs no leading days.
+    expect(monthGrid('2026-12', 2).from).toBe('2026-12-01');
+  });
 });
 
 describe('LeaveCalendarPage', () => {
+  it('follows the company week start (Sunday)', async () => {
+    adapter.db.setSingleton('settings', { ...adapter.db.data.settings, weekStartsOn: 7 });
+    await renderAs('staff');
+    const grid = await screen.findByRole('table', { name: 'Leave calendar month' });
+    const headers = await within(grid).findAllByRole('columnheader');
+    await vi.waitFor(() => {
+      expect(within(grid).getAllByRole('columnheader')[0]).toHaveTextContent('Sun');
+    });
+    expect(headers).toHaveLength(7);
+  });
+
   it('manager sees the team month with holidays and can switch scope / view', async () => {
     const user = userEvent.setup();
     await renderAs('manager');

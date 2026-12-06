@@ -214,6 +214,8 @@ describe('engine wrapper', () => {
       dashboards: Object.keys(services.dashboards),
       // Group G (B24)
       reports: ['run', 'summary', 'exportCsv'],
+      // B27 (group H)
+      settings: ['getCompany', 'updateCompany', 'getApprovalPolicy'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {

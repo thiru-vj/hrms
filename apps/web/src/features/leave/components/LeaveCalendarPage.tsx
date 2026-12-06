@@ -1,12 +1,13 @@
 'use client';
 
 import type { Route } from 'next';
-import { useCan, useLeaveCalendar } from '@hrms/app-core';
+import { useCan, useCompanySettings, useLeaveCalendar } from '@hrms/app-core';
 import type {
   Holiday,
   LeaveCalendarEntry,
   LeaveCalendarScope,
   LeaveCalendarView,
+  Weekday,
 } from '@hrms/domain';
 import {
   addDays,
@@ -51,12 +52,26 @@ const SCOPE_LABEL: Record<LeaveCalendarScope, string> = {
 };
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const DEFAULT_WEEK_START: Weekday = 1;
+const DEFAULT_WEEKEND: readonly Weekday[] = [6, 7];
 
-/** Monday on or before the 1st → Sunday on or after the last day of the month. */
-export function monthGrid(month: string): { from: string; to: string; days: string[] } {
+/** Column headers starting on `weekStartsOn` (ISO weekday, 1 = Monday). */
+export function weekdayHeaders(weekStartsOn: Weekday = DEFAULT_WEEK_START): string[] {
+  return Array.from({ length: 7 }, (_, i) => WEEKDAYS[(weekStartsOn - 1 + i) % 7] ?? '');
+}
+
+/**
+ * Whole weeks around a month: from the `weekStartsOn` day on or before the 1st to the
+ * day before it on or after the last day (Monday → Sunday by default; company setting).
+ */
+export function monthGrid(
+  month: string,
+  weekStartsOn: Weekday = DEFAULT_WEEK_START,
+): { from: string; to: string; days: string[] } {
   const range = monthRange(month);
-  const from = addDays(range.from, 1 - isoWeekday(range.from));
-  const to = addDays(range.to, 7 - isoWeekday(range.to));
+  const offset = (date: string) => (isoWeekday(date) - weekStartsOn + 7) % 7;
+  const from = addDays(range.from, -offset(range.from));
+  const to = addDays(range.to, 6 - offset(range.to));
   return { from, to, days: eachDay(from, to) };
 }
 
@@ -93,12 +108,16 @@ function MonthGrid({
   month,
   view,
   today,
+  weekStartsOn,
+  weekendDays,
 }: {
   month: string;
   view: LeaveCalendarView;
   today: string;
+  weekStartsOn: Weekday;
+  weekendDays: readonly Weekday[];
 }) {
-  const { days } = monthGrid(month);
+  const { days } = monthGrid(month, weekStartsOn);
   const holidayByDate = new Map(view.holidays.map((h) => [h.date, h]));
   return (
     <div className="border-border overflow-x-auto rounded-lg border">
@@ -108,7 +127,7 @@ function MonthGrid({
       >
         <thead>
           <tr>
-            {WEEKDAYS.map((d) => (
+            {weekdayHeaders(weekStartsOn).map((d) => (
               <th
                 key={d}
                 scope="col"
@@ -126,7 +145,7 @@ function MonthGrid({
                 const inMonth = monthOf(date) === month;
                 const holiday = holidayByDate.get(date);
                 const entries = view.entries.filter((e) => coversDate(e, date));
-                const weekend = isoWeekday(date) >= 6;
+                const weekend = weekendDays.includes(isoWeekday(date));
                 return (
                   <td
                     key={date}
@@ -273,7 +292,11 @@ export function LeaveCalendarPage() {
     [params, pathname, router],
   );
 
-  const grid = monthGrid(month);
+  // Weeks start on the company's `weekStartsOn`; weekends are shaded per the settings.
+  const company = useCompanySettings();
+  const weekStartsOn = company.data?.weekStartsOn ?? DEFAULT_WEEK_START;
+  const weekendDays = company.data?.weekendDays ?? DEFAULT_WEEKEND;
+  const grid = monthGrid(month, weekStartsOn);
   const calendar = useLeaveCalendar({ from: grid.from, to: grid.to, scope, includePending });
   const monthLabel = new Intl.DateTimeFormat('en-US', {
     month: 'long',
@@ -379,7 +402,13 @@ export function LeaveCalendarPage() {
         <div className={cn(calendar.isFetching && 'opacity-70 transition-opacity')}>
           {view === 'month' ? (
             <div className="space-y-4">
-              <MonthGrid month={month} view={calendar.data} today={today} />
+              <MonthGrid
+                month={month}
+                view={calendar.data}
+                today={today}
+                weekStartsOn={weekStartsOn}
+                weekendDays={weekendDays}
+              />
               <p className="text-muted-foreground flex flex-wrap gap-4 text-xs">
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="bg-primary-soft inline-block size-3 rounded" />

@@ -238,7 +238,7 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] A new holiday immediately changes leave day counts in the B20 preview. _(Ready on the B17 side: holiday mutations invalidate `leaveKeys.all`, and the leave mock reads the `holidays` table. Check it once B20 lands.)_
+- [x] A new holiday immediately changes leave day counts in the B20 preview. _(Proved in B27: `settings.mock.test.ts` › "B17 open check" creates a holiday on Wed 16 Dec and the Mon–Fri preview drops from 5 to 4 days. Holiday mutations invalidate `leaveKeys.all`, so an open preview refetches.)_
 
 **Notes (deviations)**
 
@@ -607,9 +607,40 @@ The REST implementation of these methods comes in Stage C (B30).
 
 - `/settings/*` tabs. Admin only.
 
+**Tasks**
+
+- [x] Settings mock: `getCompany` and `getApprovalPolicy` for every signed-in user; `updateCompany` needs `settings:manage`, checks the singleton's `version` (`VERSION_CONFLICT`), validates every field (same rules as `companySettingsSchema`), derives `workweek`, mirrors name / zone / country / leave-year start onto `organization` and writes a `SETTINGS_UPDATED` audit row.
+- [x] Hooks: `useCompanySettings`, `useApprovalPolicy`, `useUpdateCompanySettings` (invalidates settings, leave, attendance, dashboards, employees, me and audit).
+- [x] `/settings` layout with section tabs (Company, Leave types, Leave policies, and Work schedules → the existing B17 page), filtered by permission. `/settings` redirects to `/settings/company`.
+- [x] `/settings/company`: name, time zone (searchable IANA list), country, leave-year start month, weekend days and week start. A conflict banner with "Reload latest" like the employee edit page, and the read-only approval chain.
+- [x] `/settings/leave-types`: list + FormDrawer create / edit; activate / deactivate through a ConfirmDialog.
+- [x] `/settings/leave-policies`: list (In force / Upcoming / Superseded per type) + FormDrawer create / edit; warns about active types without a policy.
+- [x] Tests: mock rules, personas, version conflict and validation (`settings.mock.test.ts`, `conformance.settings.test.ts`); app-core hooks (`app-core/src/features/settings/settings.test.tsx`); component tests for each tab and the section nav (`apps/web/src/features/settings/settings.test.tsx`).
+
 **Done when**
 
-- [ ] Changing the weekend days changes leave day counts and the attendance evaluation.
+- [x] Changing the weekend days changes leave day counts and the attendance evaluation. _(`settings.mock.test.ts`: a Friday weekend drops the Mon–Fri leave preview from 5 to 4 days, turns a past ABSENT Friday into WEEKLY_OFF with one working day fewer in the month summary, and removes approved leave on that Friday from the attendance view. A Monday weekend makes a 10:00 check-in not late. The app-core test shows an open leave preview refetching after the settings mutation.)_
+
+**Notes (deviations)**
+
+- No mock cache needed invalidating: leave and attendance read `settings.weekendDays` from the DB on every call, and the one memoized index in `attendance.support.ts` (approved leave per day) is already keyed on the weekend days.
+- Stored attendance records keep their evaluated status. A weekend change affects days without a record, new check-ins and open days, not past records (no recalculation job in v1). Approved leave keeps its deducted days.
+- An empty weekend is allowed (seven working days); seven weekend days are refused.
+- `/settings` itself has no route rule of its own: it redirects to `/settings/company` (`settings:manage`). Each tab keeps its nav permission (`settings:manage`, `leave:policy:manage`, `schedule:manage`), all admin-only; a test asserts `requiredPermissionForPath` for each.
+- Leave types and policies are small unpaged lists (the ports return arrays), so they use a plain table rather than `DataTable` + URL state.
+- The time-zone picker uses `Intl.supportedValuesOf('timeZone')` (with a short fallback list); shared-utils has no zone list.
+
+**Integration follow-ups done in this batch**
+
+- B17 open check: ticked in B17 (holiday → leave preview test).
+- Attendance board: the department filter lists every department from `useAllDepartments` (inactive ones are marked), replacing `TODO(B15)`.
+- Employee profile:
+  - The Attendance tab embeds `MonthSummaryStats` and a read-only `AttendanceCalendar` with month navigation.
+  - The Leave tab embeds `LeaveBalanceCards` (which now takes an optional `employeeId`) and a requests table.
+  - The Job tab has a Work schedule card with the assignment history and, for `schedule:manage`, an "Assign schedule" drawer.
+  - Visibility mirrors the mock: self, the manager of a direct report (read-only) or `…:read:any`; anyone else sees a "private" empty state.
+- Leave calendar: weeks start on the company `weekStartsOn`, and weekend shading follows `weekendDays` (`monthGrid(month, weekStartsOn)`, `weekdayHeaders`). The attendance month calendar still starts on Monday. Leave day counting stays on the org weekend + every holiday (no per-employee schedules), as in B20.
+- Lookups: `employees.lookups` and `departments.headCandidates` stay. Department and designation mutations already invalidate `employeeKeys.all`, the prefix of `employeeKeys.lookups`, so no extra key was needed. `app-core/src/features/settings/settings.test.tsx` proves a new department and designation show up in `useEmployeeLookups`.
 
 ---
 

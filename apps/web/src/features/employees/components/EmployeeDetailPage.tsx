@@ -16,7 +16,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@hrms/ui-web';
-import { CalendarDays, Clock, Pencil, UserCheck, UserX, Users } from 'lucide-react';
+import { Pencil, UserCheck, UserX, Users } from 'lucide-react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -43,7 +43,9 @@ import {
   GENDER_LABEL,
   isWorkingStatus,
 } from '../lib/labels';
+import { EmployeeAttendanceTab, EmployeeLeaveTab } from './EmployeeActivityTabs';
 import { EmployeeIdentity, EmploymentStatusBadge } from './EmployeeIdentity';
+import { EmployeeScheduleCard } from './EmployeeScheduleCard';
 import { ActivateEmployeeDialog, DeactivateEmployeeDialog } from './LifecycleDialogs';
 
 export const EMPLOYEE_TABS = ['overview', 'job', 'reporting', 'attendance', 'leave'] as const;
@@ -131,41 +133,44 @@ function OverviewTab({ employee }: { employee: Employee }) {
 
 function JobTab({ employee }: { employee: Employee }) {
   return (
-    <DetailCard title="Employment">
-      <DetailItem label="Employee code">{employee.employeeCode}</DetailItem>
-      <DetailItem label="Status">
-        <EmploymentStatusBadge status={employee.employmentStatus} />
-      </DetailItem>
-      <DetailItem label="Department">{employee.department?.name}</DetailItem>
-      <DetailItem label="Designation">
-        {employee.designation
-          ? `${employee.designation.title} · level ${employee.designation.level}`
-          : null}
-      </DetailItem>
-      <DetailItem label="Employment type">
-        {EMPLOYMENT_TYPE_LABEL[employee.employmentType]}
-      </DetailItem>
-      <DetailItem label="Date of joining">{date(employee.dateOfJoining)}</DetailItem>
-      <DetailItem label="Exit date">{date(employee.dateOfExit)}</DetailItem>
-      <DetailItem label="Work schedule">
-        {employee.workSchedule?.name ?? 'Organization default'}
-      </DetailItem>
-      <DetailItem label="Time zone">
-        {employee.effectiveTimeZone}
-        {employee.timeZone ? null : (
-          <span className="text-muted-foreground"> (organization default)</span>
-        )}
-      </DetailItem>
-      <DetailItem label="Roles">
-        <span className="flex flex-wrap gap-1">
-          {employee.roles.map((role) => (
-            <Badge key={role} tone={roleTone(role)}>
-              {roleLabel(role)}
-            </Badge>
-          ))}
-        </span>
-      </DetailItem>
-    </DetailCard>
+    <div className="space-y-4">
+      <DetailCard title="Employment">
+        <DetailItem label="Employee code">{employee.employeeCode}</DetailItem>
+        <DetailItem label="Status">
+          <EmploymentStatusBadge status={employee.employmentStatus} />
+        </DetailItem>
+        <DetailItem label="Department">{employee.department?.name}</DetailItem>
+        <DetailItem label="Designation">
+          {employee.designation
+            ? `${employee.designation.title} · level ${employee.designation.level}`
+            : null}
+        </DetailItem>
+        <DetailItem label="Employment type">
+          {EMPLOYMENT_TYPE_LABEL[employee.employmentType]}
+        </DetailItem>
+        <DetailItem label="Date of joining">{date(employee.dateOfJoining)}</DetailItem>
+        <DetailItem label="Exit date">{date(employee.dateOfExit)}</DetailItem>
+        <DetailItem label="Work schedule">
+          {employee.workSchedule?.name ?? 'Organization default'}
+        </DetailItem>
+        <DetailItem label="Time zone">
+          {employee.effectiveTimeZone}
+          {employee.timeZone ? null : (
+            <span className="text-muted-foreground"> (organization default)</span>
+          )}
+        </DetailItem>
+        <DetailItem label="Roles">
+          <span className="flex flex-wrap gap-1">
+            {employee.roles.map((role) => (
+              <Badge key={role} tone={roleTone(role)}>
+                {roleLabel(role)}
+              </Badge>
+            ))}
+          </span>
+        </DetailItem>
+      </DetailCard>
+      <EmployeeScheduleCard employee={employee} />
+    </div>
   );
 }
 
@@ -242,43 +247,6 @@ function ReportingTab({ employee }: { employee: Employee }) {
   );
 }
 
-interface PanelLink {
-  href: Route;
-  label: string;
-}
-
-function LinkPanel({
-  icon,
-  title,
-  description,
-  links,
-}: {
-  icon: typeof Clock;
-  title: string;
-  description: string;
-  links: { href: Route; label: string }[];
-}) {
-  return (
-    <EmptyState
-      bordered
-      icon={icon}
-      title={title}
-      description={description}
-      action={
-        links.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-2">
-            {links.map((link) => (
-              <Button key={link.href} variant="outline" size="sm" asChild>
-                <Link href={link.href}>{link.label}</Link>
-              </Button>
-            ))}
-          </div>
-        ) : undefined
-      }
-    />
-  );
-}
-
 function EmployeeHeader({ employee }: { employee: Employee }) {
   const can = useCan();
   const [dialog, setDialog] = useState<'deactivate' | 'activate' | null>(null);
@@ -351,7 +319,6 @@ function EmployeeHeader({ employee }: { employee: Employee }) {
 }
 
 function EmployeeDetail({ employee }: { employee: Employee }) {
-  const can = useCan();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -367,19 +334,6 @@ function EmployeeDetail({ employee }: { employee: Employee }) {
     const qs = params.toString();
     router.replace((qs ? `${pathname}?${qs}` : pathname) as Route, { scroll: false });
   }
-
-  const attendanceLinks: PanelLink[] = [];
-  if (can('attendance:read:team')) {
-    attendanceLinks.push({ href: routes.attendance.team, label: 'Team attendance' });
-  }
-  if (can('attendance:read:any')) {
-    attendanceLinks.push({
-      href: routes.attendance.organization,
-      label: 'Organization attendance',
-    });
-  }
-  const leaveLinks: PanelLink[] = [{ href: routes.leave.calendar, label: 'Leave calendar' }];
-  if (can('leave:approve')) leaveLinks.push({ href: routes.approvals, label: 'Approvals' });
 
   return (
     <div className="space-y-6">
@@ -402,20 +356,10 @@ function EmployeeDetail({ employee }: { employee: Employee }) {
           <ReportingTab employee={employee} />
         </TabsContent>
         <TabsContent value="attendance" className="pt-4">
-          <LinkPanel
-            icon={Clock}
-            title="Attendance history"
-            description={`${employee.firstName}'s attendance records will show here. Until then, use the attendance pages.`}
-            links={attendanceLinks}
-          />
+          <EmployeeAttendanceTab employee={employee} />
         </TabsContent>
         <TabsContent value="leave" className="pt-4">
-          <LinkPanel
-            icon={CalendarDays}
-            title="Leave"
-            description={`${employee.firstName}'s balances and requests will show here. Until then, use the leave pages.`}
-            links={leaveLinks}
-          />
+          <EmployeeLeaveTab employee={employee} />
         </TabsContent>
       </Tabs>
     </div>

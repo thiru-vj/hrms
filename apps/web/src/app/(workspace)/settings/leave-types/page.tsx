@@ -1,14 +1,8 @@
 import type { Metadata } from 'next';
-import { PlaceholderPage } from '@/shared/components/PlaceholderPage';
+import { LeaveTypesPage } from '@/features/settings';
 
 export const metadata: Metadata = { title: 'Leave types' };
 
-export default function LeaveTypesPage() {
-  return (
-    <PlaceholderPage
-      title="Leave types"
-      description="Leave types offered to employees."
-      batch="B27"
-    />
-  );
+export default function LeaveTypesRoute() {
+  return <LeaveTypesPage />;
 }
