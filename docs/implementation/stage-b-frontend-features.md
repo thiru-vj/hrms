@@ -200,7 +200,17 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] Check-in then check-out in demo mode updates the card, the calendar and the summary without a reload.
+- [x] Check-in then check-out in demo mode updates the card, the calendar and the summary without a reload. (Covered by `features/attendance/attendance.test.tsx` and the app-core hook test.)
+
+**Notes (deviations)**
+
+- The ports, mock and hooks for B18 and B19 were built together. The shared read model is in `adapter-mock/src/services/attendance.support.ts`, which both `attendance.mock.ts` and `corrections.mock.ts` use. It holds schedule resolution (dated assignment → `employee.workSchedule` → `settings.defaultScheduleId` → the `isDefault` schedule), holiday and approved-leave lookups, and day derivation. It reads the B17 tables directly.
+- **Memoization:** the indexes (records, holidays, schedules, assignments, approved leave, pending corrections) are memoized on the identity of the frozen DB collections. "Today per zone" and the re-evaluation of open records are memoized per minute. Stored evaluations are trusted; only an open day (checked in, not out, not yet flagged) is re-evaluated on read, so its `missingCheckout` flips once the day is over. A test runs the org board over the generated 48-employee dataset.
+- **Day status:** past working days without a record are `ABSENT`. Today without a check-in, future days, and days outside employment are `null` ("Not marked"). Month `workingDays` counts days up to and including today, so today lowers the rate until you check in.
+- **Check-out** also accepts yesterday's open record when its schedule crosses midnight. `idempotencyKey` is ignored in the mock.
+- **The live clock** anchors to `serverNow` (the demo clock) and shows time in the employee's zone (their own, else the organization's).
+- `/attendance?month=YYYY-MM` keeps the month in the URL. The history table is client-side, because `myHistory` returns an array of days.
+- `employeeHistory` / `employeeMonthSummary` (manager: team; admin: anyone; else `not_found`) and the hooks `useEmployeeAttendanceHistory` / `useEmployeeMonthSummary` are ready for the B14 employee Attendance tab. `AttendanceCalendar` and `MonthSummaryStats` are exported from `@/features/attendance`.
 
 ---
 
@@ -221,7 +231,29 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] An approved correction updates the employee's attendance record and recomputes the flags.
+- [x] An approved correction updates the employee's attendance record and recomputes the flags. The mock re-evaluates the record with `evaluateDay` and sets `source: CORRECTION`. Covered by `corrections.mock.test.ts` and the CorrectionsPage component test.
+
+**Notes (deviations)**
+
+- **Boards:** `team` / `organization` return one row per employee who is on the books that day. `counts` cover the searched (and department-filtered) population before the status chip is applied. The chips are `ATTENDANCE_FILTERS`, including the derived `LATE` and `NOT_MARKED`. The default date is the server's today (`attendance.today().date`).
+- **Department filter:** the options come from the unfiltered org board (size 100), because the departments service (B15) was being built in parallel. Marked `TODO(B15)`: switch to the departments list.
+- **Corrections rules:**
+  - A request is only for a past day (`workDate < today`) on which the requester was employed.
+  - It needs at least one time, check-out after check-in, and a reason of 500 characters or fewer.
+  - A second pending request for the same day returns `INVALID_STATE_TRANSITION`.
+  - A time left empty keeps the recorded one. If the day has no check-in, one must be given.
+- **Review scope:**
+  - The manager reviews direct reports. An admin (`attendance:read:any` + review) reviews anyone.
+  - The review queue never contains the reviewer's own requests.
+  - Deciding on your own request returns `SELF_APPROVAL_NOT_ALLOWED`. A request out of scope returns `not_found`. Deciding twice returns `INVALID_STATE_TRANSITION`. A stale `version` returns `VERSION_CONFLICT`, and the record change is rolled back.
+  - Reject requires a comment.
+- **Audit and notifications:**
+  - Every mutation is audited: `ATTENDANCE_CHECKED_IN/OUT` and `CORRECTION_REQUESTED/APPROVED/REJECTED/CANCELLED`.
+  - Approval writes two entries with one `correlationId`: the request and the `ATTENDANCE_RECORD`.
+  - Submitting notifies the reviewer: the manager, else every admin. Decisions notify the requester. Each notification links to `CORRECTION_REQUEST`.
+- **Corrections page:** the tab is in `?view=review`, and only reviewers see it. The requester can withdraw (`cancel`) a pending request.
+- **Tests:** the test fixture for groups C is `createAttendanceFixture()` in `adapter-mock/src/testing/attendance-fixture.ts`, exported from `@hrms/adapter-mock/testing`. It is a separate file, so it doesn't collide with `fixture.ts`.
+- **Shared test file:** `adapter.test.ts` "not implemented" test now lists `attendance` / `corrections` as implemented. Its threshold was lowered from `> 90` to `> 0` because it shrinks as Stage B lands.
 
 ---
 
