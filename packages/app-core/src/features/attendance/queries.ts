@@ -78,21 +78,25 @@ export function useEmployeeMonthSummary(
 /** `/attendance/team`: the caller's direct reports on a date. */
 export function useTeamAttendance(
   query: TeamAttendanceQuery,
+  options: { enabled?: boolean } = {},
 ): UseQueryResult<AttendanceBoard, AppError> {
   return useAppQuery({
     queryKey: (mode) => attendanceKeys.board(mode, 'team', query),
     queryFn: (services) => services.attendance.team(query),
     placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
   });
 }
 
 /** `/attendance/organization`: everyone on a date (admin). */
 export function useOrganizationAttendance(
   query: OrganizationAttendanceQuery,
+  options: { enabled?: boolean } = {},
 ): UseQueryResult<AttendanceBoard, AppError> {
   return useAppQuery({
     queryKey: (mode) => attendanceKeys.board(mode, 'org', query),
     queryFn: (services) => services.attendance.organization(query),
     placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
   });
 }
