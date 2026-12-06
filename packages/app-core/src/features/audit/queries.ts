@@ -21,7 +21,7 @@ export function useAuditLogs(
 export function useAuditLog(id: AuditLogId | null) {
   return useAppQuery({
     queryKey: (mode) => auditKeys.detail(mode, id ?? ''),
-    queryFn: (services) => services.audit.get(id!),
+    queryFn: (services) => services.audit.get(id ?? ('' as AuditLogId)), // disabled while `id` is null
     enabled: id !== null,
   });
 }

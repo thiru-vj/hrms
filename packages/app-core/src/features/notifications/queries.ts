@@ -14,18 +14,21 @@ export interface NotificationFeedParams {
   enabled?: boolean;
   /** Poll the first page too (e.g. the open bell dropdown). */
   refetchInterval?: number | false;
+  /** E.g. `0` to refetch whenever the bell dropdown opens. */
+  staleTime?: number;
 }
 
 /** The signed-in user's notifications, newest first; `fetchNextPage()` loads more. */
 export function useNotificationFeed(
   params: NotificationFeedParams = {},
 ): AppCursorQueryResult<Notification> {
-  const { enabled, refetchInterval, ...query } = params;
+  const { enabled, refetchInterval, staleTime, ...query } = params;
   return useAppCursorQuery({
     queryKey: (mode) => notificationKeys.feed(mode, query),
     queryFn: (services, cursor) => services.notifications.list({ ...query, cursor }),
     ...(enabled !== undefined ? { enabled } : {}),
     ...(refetchInterval !== undefined ? { refetchInterval } : {}),
+    ...(staleTime !== undefined ? { staleTime } : {}),
   });
 }
 
