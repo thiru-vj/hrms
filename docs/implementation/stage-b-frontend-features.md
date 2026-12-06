@@ -250,7 +250,17 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] The balance numbers match ledger math in every flow: apply, cancel pending, cancel approved.
+- [x] The balance numbers match ledger math in every flow: apply, cancel pending, cancel approved.
+
+**Notes (deviations)**
+
+- All four leave services (`leave`, `approvals`, `leaveTypes`, `leavePolicies`) are implemented in the mock, plus their app-core hooks. The Settings UI for types and policies stays in B27 (hooks `useAllLeaveTypes`, `useCreateLeaveType`, `useLeavePolicies`, `useUpdateLeavePolicy`, … are ready).
+- Shared mapping code lives in `adapter-mock/src/services/leave.shared.ts` (row ↔ domain workflow, balance writes + ledger rows, `assessFor`). Every balance change goes through `rules/leave/balance` and writes ledger rows; tests assert `replayLedger(ledger) === balance` after every flow.
+- Day counting uses the organization `settings.weekendDays` and every row of `holidays` (same as the seed), not per-employee schedules.
+- A request in a leave year without a balance row (e.g. January while it is December) opens that balance with a `GRANT` of the policy's annual entitlement (no carry-forward). A leave may not span two leave years (`VALIDATION_ERROR` on `endDate`).
+- `preview` throws only for an invalid span or an unknown / inactive type (validation errors); every policy problem is a warning.
+- Test data: `createLeaveFixture()` in `adapter-mock/src/testing/leave-fixture.ts` (a separate file instead of a block in `fixture.ts`, to avoid merge conflicts), exported from `@hrms/adapter-mock/testing`. Opt-in: `createFixtureDataset(createLeaveFixture())`.
+- Dates in the apply drawer are native `<input type="date">` fields (easy to type and test); sessions adapt to the type's `allowHalfDay` and single vs multi-day.
 
 ---
 
@@ -279,7 +289,17 @@ The REST implementation of these methods comes in Stage C (B30).
 
 **Done when**
 
-- [ ] The full journey works across personas: Staff applies, Manager approves, Admin approves, and Staff sees the request as APPROVED with the balance deducted.
+- [x] The full journey works across personas: Staff applies, Manager approves, Admin approves, and Staff sees the request as APPROVED with the balance deducted.
+
+**Notes (deviations)**
+
+- The journey is covered three times: a mock-service test on the fixture (`leave.mock.test.ts`), one on the real generated dataset (`leave.real-dataset.test.ts`), and a component test that clicks through `/approvals` as Sam, then Alex, then checks `/leave` as Jordan (`ApprovalsPage.test.tsx`).
+- The queue holds requests whose current step the caller is the _intended_ approver of (assigned manager, or any admin for an ORG_ADMIN step). Admin overrides of a manager step are possible (`context().isOverride`, audited with `override: true`) but such requests stay in the manager's queue, not the admin's. `pendingCount` equals `pending({}).page.totalElements`.
+- The domain check runs before the version check, so acting twice is `INVALID_STATE_TRANSITION` even with a fresh version.
+- Notifications: apply → applicant (`LEAVE_SUBMITTED`) + next approver (`LEAVE_APPROVAL_REQUIRED`); step 1 → applicant (`LEAVE_STEP_APPROVED`) + admins except applicant and actor; final → applicant (`LEAVE_APPROVED`); reject → applicant with the comment; cancel → approvers involved, and the applicant when someone else cancelled. Every apply / decision / cancel / adjust and every type or policy change writes an audit entry.
+- "Team overlap" = active leave of the applicant's peers (same manager) and the manager.
+- The pending count is a badge on the Pending tab. No sidebar badge: `NavItem` has no badge slot and `shell/*` is outside this group.
+- Decisions use `useApproveLeave` / `useRejectLeave` from the leave feature (approvals has no mutations of its own).
 
 ---
 
@@ -295,6 +315,11 @@ The REST implementation of these methods comes in Stage C (B30).
 
 - Month grid and list toggle. Holidays are overlaid.
 - The scope selector is limited by permissions.
+
+**Notes (deviations)**
+
+- Done: month grid (Monday-first weeks, pending leave dashed, half days marked ½), list view, holidays overlaid, "Show pending" switch, scope selector (`self` always; `team` with `leave:read:team`; `org` with `leave:read:any`). The mock enforces the same scopes (`forbidden` otherwise). Month, view, scope and pending live in the URL (`?month=2026-12&view=list&scope=org&pending=false`).
+- `team` scope = the caller plus their direct reports. The grid always starts on Monday (company `weekStartsOn` is not read yet).
 
 ---
 
