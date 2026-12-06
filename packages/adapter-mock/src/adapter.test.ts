@@ -210,6 +210,8 @@ describe('engine wrapper', () => {
       designations: ['list', 'listAll', 'get', 'create', 'update', 'deactivate', 'activate'],
       holidays: ['list', 'range', 'get', 'create', 'update', 'delete'],
       schedules: ['list', 'get', 'create', 'update', 'assign', 'assignments'],
+      // B27 (group H)
+      settings: ['getCompany', 'updateCompany', 'getApprovalPolicy'],
     };
     let checked = 0;
     for (const name of SERVICE_NAMES) {
